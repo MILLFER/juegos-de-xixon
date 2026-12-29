@@ -14,14 +14,14 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 #c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000}
 .tb{position:absolute;bottom:16px;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.65);color:#fff;font:28px sans-serif;display:none;align-items:center;justify-content:center;touch-action:none;z-index:5}
 .tb:active{background:rgba(255,255,255,.45)}
-#bl{left:18px}#br{left:108px}#bj{right:22px;width:92px;height:92px}
+#bl{left:18px}#br{left:108px}#bj{right:22px;width:92px;height:92px}#bd{right:128px}
 #rot{position:fixed;inset:0;background:#0b1030;color:#ffd34d;display:none;align-items:center;justify-content:center;text-align:center;font:14px/2 'Press Start 2P',monospace;padding:30px;z-index:9}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="bl" class="tb">◀</div><div id="br" class="tb">▶</div><div id="bj" class="tb">▲</div>
+<div id="bl" class="tb">◀</div><div id="br" class="tb">▶</div><div id="bj" class="tb">▲</div><div id="bd" class="tb">▼</div>
 <div id="rot"><div><span style="font-size:40px">📱↻</span><br><br>Gira el móvil<br>para jugar</div></div>
 <script>
 'use strict';
@@ -65,13 +65,14 @@ const SFX = {
 };
 
 // ---------- entrada ----------
-const K = { l: 0, r: 0, j: 0 }; let jp = false, taps = [];
+const K = { l: 0, r: 0, j: 0, d: 0 }; let jp = false, taps = [];
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 addEventListener('keydown', e => {
   unlock(); const c = e.code;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
   if (c === 'ArrowLeft' || c === 'KeyA') K.l = 1;
   if (c === 'ArrowRight' || c === 'KeyD') K.r = 1;
+  if (c === 'ArrowDown' || c === 'KeyS') K.d = 1;
   if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW') { if (!K.j) jp = true; K.j = 1; }
   if (!e.repeat && (c === 'Enter' || c === 'Space')) taps.push({ key: 1 });
 });
@@ -79,6 +80,7 @@ addEventListener('keyup', e => {
   const c = e.code;
   if (c === 'ArrowLeft' || c === 'KeyA') K.l = 0;
   if (c === 'ArrowRight' || c === 'KeyD') K.r = 0;
+  if (c === 'ArrowDown' || c === 'KeyS') K.d = 0;
   if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW') K.j = 0;
 });
 function bindPad(id, k) {
@@ -86,8 +88,8 @@ function bindPad(id, k) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (k === 'j') jp = true; K[k] = 1; try { el.setPointerCapture(e.pointerId); } catch (_) { } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, () => K[k] = 0));
 }
-bindPad('bl', 'l'); bindPad('br', 'r'); bindPad('bj', 'j');
-function showPad(v) { ['bl', 'br', 'bj'].forEach(id => document.getElementById(id).style.display = (v && isTouch) ? 'flex' : 'none'); }
+bindPad('bl', 'l'); bindPad('br', 'r'); bindPad('bj', 'j'); bindPad('bd', 'd');
+function showPad(v) { ['bl', 'br', 'bj', 'bd'].forEach(id => document.getElementById(id).style.display = (v && isTouch && (id !== 'bd' || v === 'crouch')) ? 'flex' : 'none'); }
 let fsTried = false;
 cv.addEventListener('pointerdown', e => {
   unlock();
@@ -97,9 +99,9 @@ cv.addEventListener('pointerdown', e => {
 
 // ---------- dibujo ----------
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-const ACC = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U', '◀': '<', '▶': '>', '←': '<', '→': '>', '▲': '^' };
+const ACC = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U', '◀': '<', '▶': '>', '←': '<', '→': '>', '▲': '^', '▼': 'v', '↓': 'v' };
 function text(s, x, y, size = 16, col = '#fff', align = 'center', outline = true) {
-  s = String(s).replace(/[ÁÉÍÓÚ◀▶←→▲]/g, ch => ACC[ch]);
+  s = String(s).replace(/[ÁÉÍÓÚ◀▶←→▲▼↓]/g, ch => ACC[ch]);
   ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (outline) { ctx.lineWidth = Math.max(3, size / 3.5); ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.fillStyle = col; ctx.fillText(s, x, y);
@@ -139,6 +141,16 @@ function drawChar(who, x, y, f = {}) {
   const sw = f.run ? Math.sin(t * .45) * 5 : 0, air = f.air;
   ctx.save(); ctx.translate(x, y); ctx.scale(s * dir, s);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 1, 14, 3, 0, 0, 7); ctx.fill();
+  if (f.crouch) {
+    ctx.fillStyle = L.pants; ctx.fillRect(-11, -8, 10, 6); ctx.fillRect(1, -8, 10, 6);
+    ctx.fillStyle = L.shoe; ctx.fillRect(-12, -3, 10, 4); ctx.fillRect(2, -3, 11, 4);
+    ctx.fillStyle = L.shirt; ctx.fillRect(-15, -19, 5, 10); ctx.fillRect(10, -19, 5, 10); rr(-12, -22, 24, 15, 4); ctx.fill();
+    ctx.fillStyle = L.shirt2; ctx.fillRect(-12, -10, 24, 3);
+    if (L.scarf) { ctx.fillStyle = L.scarf; ctx.fillRect(-10, -23, 20, 4); }
+    ctx.scale(dir, 1); ctx.translate(0, -24);
+    const fc = IMG['cara_' + who]; if (fc && fc.width) ctx.drawImage(fc, -19.5, -19.5, 39, 39); else drawHead(who, false);
+    ctx.restore(); return;
+  }
   const l1 = air ? -3 : sw * .7, l2 = air ? 4 : -sw * .7;
   ctx.fillStyle = L.pants; ctx.fillRect(-8 + l1, -15, 7, 13); ctx.fillRect(1 + l2, -15, 7, 13);
   ctx.fillStyle = L.shoe; ctx.fillRect(-9 + l1, -3, 9, 4); ctx.fillRect(1 + l2, -3, 10, 4);
@@ -156,7 +168,7 @@ function drawChar(who, x, y, f = {}) {
   if (L.scarf) { ctx.fillStyle = L.scarf; ctx.fillRect(-9, -34, 18, 4); }
   ctx.scale(dir, 1); ctx.translate(0, -49);
   const face = IMG['cara_' + who];
-  if (face && face.width) ctx.drawImage(face, -20, -20, 40, 40); else drawHead(who, f.air || f.arms === 'up' || f.open);
+  if (face && face.width) ctx.drawImage(face, -19.5, -19.5, 39, 39); else drawHead(who, f.air || f.arms === 'up' || f.open);
   ctx.restore();
 }
 let GT = 0;
@@ -264,7 +276,7 @@ function snow() { for (const f of flakes) { f.y += f.v; f.x += Math.sin(f.y / 30
 function drawSnow() { ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); } }
 
 // ---------- estado global ----------
-let BONUS = [false, false, false, false], ACIERTOS = 0, APPLES = 0, WHO = 'el';
+let BONUS = {}, ACIERTOS = 0, APPLES = 0, WHO = 'el';
 const other = () => WHO === 'el' ? 'ella' : 'el';
 let scene = { btns: [], draw() { } };
 function go(s) { s.btns = []; scene = s; taps = []; jp = false; showPad(!!s.pad); }
@@ -330,25 +342,27 @@ function Select() {
   };
 }
 
-const QUIZ = [
-  { bg: 'musel', q: '¡Alarma en El Musel! Arde la cola de coches del puerto. ¿Qué os lleváis para apagar el fuego?', o: ['Una botella de sidra', 'Las mangueras de los bomberos', 'El abanico de la abuela'], c: 1,
-    ok: 'Bien pensado: con las mangueras el agua apagará más fuego en cada toque.', ko: 'Eso no apaga mucho... Vuestra agua será más flojita.' },
-  { bg: 'gijon', q: 'Cruzáis el cerro de Santa Catalina. ¿Cómo se llama la gran escultura de Chillida que hay allí?', o: ['El Peine del Viento', 'La Lloca del Rinconín', 'El Elogio del Horizonte'], c: 2,
+const QUIZ = {
+  terraza: { bg: 'gijon', q: 'Os sentáis en una terraza con dos copas de vino y un pincho... y empiezan a rondar las gaviotas. ¿Qué hacéis?', o: ['Dejar el pincho al aire, que no pasa nada', 'Tener la servilleta preparada para taparlo', 'Echarles pan para que se distraigan'], c: 1,
+    ok: '¡Bien! Las gaviotas bajarán más despacio y tendréis un pincho de más.', ko: '¡Error! Las gaviotas bajarán más rápido.' },
+  musel: { bg: 'musel', q: '¡Alarma en El Musel! Arde la cola de coches del puerto. ¿Qué os lleváis para apagar el fuego?', o: ['Una botella de sidra', 'Las mangueras de los bomberos', 'El abanico de la abuela'], c: 1,
+    ok: 'Bien pensado: con las mangueras un solo toque apagará cada coche.', ko: 'Eso no apaga mucho... Vuestra agua será más flojita.' },
+  gloria: { bg: 'gijon', q: 'Cruzáis el cerro de Santa Catalina. ¿Cómo se llama la gran escultura de Chillida que hay allí?', o: ['El Peine del Viento', 'La Lloca del Rinconín', 'El Elogio del Horizonte'], c: 2,
     ok: '¡Correcto! Los clientes de Gloria tendrán más paciencia con vosotros.', ko: '¡No! El Peine del Viento está en Donostia y la Lloca está en el Rinconín. Los clientes tendrán menos paciencia.' },
-  { bg: 'costa', q: 'Bajáis a las rocas de la costa a por lapas. ¿Cuándo es mejor ir a cogerlas?', o: ['Con la marea baja', 'Con la marea alta', 'En plena galerna'], c: 0,
-    ok: '¡Eso es! Las olas llegarán con menos frecuencia.', ko: '¡Peligro! Las olas vendrán mucho más a menudo.' },
-  { bg: 'gloria', q: 'Último reto antes del gran final: escanciar sidra. ¿Cómo se hace bien?', o: ['Botella abajo y vaso arriba', 'Botella en alto y vaso abajo, inclinado', 'Agitándola como el champán'], c: 1,
+  sidra: { bg: 'gloria', q: 'Toca escanciar sidra. ¿Cómo se hace bien?', o: ['Botella abajo y vaso arriba', 'Botella en alto y vaso abajo, inclinado', 'Agitándola como el champán'], c: 1,
     ok: '¡Así se escancia! La zona buena será más grande.', ko: '¡Sacrilegio! La zona buena será más pequeña.' },
-];
-function Quiz(i) {
-  const q = QUIZ[i]; let ans = -1;
+  lapas: { bg: 'playa', q: 'Bajáis a la playa a coger lapas entre las rocas. ¿Cómo llegáis hasta ellas sin mojaros?', o: ['Saltando de piedra en piedra', 'Nadando, que el agua está buena', 'Por el agua, en zapatillas'], c: 0,
+    ok: '¡Eso es! Necesitaréis menos lapas y pasarán menos gaviotas.', ko: '¡Brrr! Necesitaréis más lapas y pasarán más gaviotas.' },
+};
+function Quiz(key, n) {
+  const q = QUIZ[key]; let ans = -1;
   return {
     draw() {
       cover(IMG[q.bg]); dim(.6); panel(30, 18, 740, 414);
-      text('DECISIÓN ' + (i + 1) + ' DE 4', 400, 46, 13, '#ffd34d');
+      text('DECISIÓN ' + n + ' DE 5', 400, 46, 13, '#ffd34d');
       para(q.q, 400, 84, 680, 12, '#fff');
       if (ans < 0) text('Toca la respuesta correcta', 400, 410, 9, '#ffd34d');
-      if (ans < 0) q.o.forEach((o, k) => B(o, 400, 215 + k * 64, 640, 50, '#3557a8', () => { ans = k; BONUS[i] = k === q.c; if (BONUS[i]) { ACIERTOS++; SFX.ok(); } else SFX.bad(); }));
+      if (ans < 0) q.o.forEach((o, k) => B(o, 400, 215 + k * 64, 640, 50, '#3557a8', () => { ans = k; BONUS[key] = k === q.c; if (BONUS[key]) { ACIERTOS++; SFX.ok(); } else SFX.bad(); }));
       else {
         const ok = ans === q.c;
         text(ok ? '¡ACIERTO!' : '¡FALLO!', 400, 215, 24, ok ? '#7CFC00' : '#ff5252');
@@ -398,33 +412,76 @@ function genLevel(cfg) {
   return { m, len, rows, items, en, goal: (len - 6) * T };
 }
 
+function genLapas(cfg) {
+  const Rn = rng(cfg.seed), len = cfg.len || 100, rows = 14, m = [];
+  for (let r = 0; r < rows; r++) m.push(new Array(len).fill(0));
+  const items = [], en = [], fill = (c, top, v) => { for (let r = top; r < rows; r++) m[r][c] = v; };
+  for (let c = 0; c < 8; c++) fill(c, 11, 5);
+  let c = 8;
+  while (c < len - 12) {
+    c += Rn() < .35 ? 1 : 2;
+    const w = 3 + Math.floor(Rn() * 3), top = Rn() < .5 ? 10 : 11, c0 = c;
+    for (let k = 0; k < w && c < len - 12; k++, c++) fill(c, top, 4);
+    items.push({ x: (c0 + Math.floor((c - c0) / 2)) * T + 16, y: top * T - 9, t: 'lapa' });
+    if (c - c0 >= 4 && Rn() < .6) en.push({ x: (c0 + 2) * T + 16, y: top * T, vx: -.6, w: 26, h: 22, dead: 0, type: 'crab' });
+  }
+  c += 2; for (; c < len; c++) fill(c, 11, 5);
+  return { m, len, rows, items, en, goal: (len - 5) * T };
+}
+function makePlaya() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 144;
+  const g = c.getContext('2d'), Rn = rng(5), F = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  F('#3CBCFC', 0, 0, 256, 40); F('#A4E4FC', 0, 40, 256, 30); F('#F8F8F8', 0, 70, 256, 4);
+  for (let x = 0; x < 256; x += 2) { F('#A4E4FC', x, 38, 1, 1); F('#3CBCFC', x + 1, 41, 1, 1); F('#F8F8F8', x, 69, 1, 1); }
+  for (const [cx, cy] of [[20, 14], [88, 26], [176, 10], [226, 30]]) { F('#FCFCFC', cx, cy, 24, 4); F('#FCFCFC', cx + 6, cy - 3, 12, 3); F('#BCBCBC', cx + 2, cy + 4, 20, 1); }
+  F('#0078F8', 0, 74, 256, 70);
+  for (let i = 0; i < 90; i++) F(Rn() < .5 ? '#3CBCFC' : '#0058F8', Math.floor(Rn() * 256), 76 + Math.floor(Rn() * 66), 3 + Math.floor(Rn() * 5), 1);
+  const top = x => Math.round(44 + 5 * Math.sin(x / 17) + 2 * Math.sin(x / 5.3) + (x < 120 ? (120 - x) * .55 : 0));
+  for (let x = 70; x < 256; x++) {
+    const tp = top(x); if (tp > 92) continue;
+    F('#7C7C7C', x, tp, 1, 98 - tp);
+    for (let y = tp + 4; y < 96; y += 3) if (Rn() < .28) F(Rn() < .5 ? '#BCBCBC' : '#503000', x, y, 1, 2);
+    F('#00A800', x, tp, 1, 3); if (x % 3 === 0) F('#58D854', x, tp, 1, 1); F('#005800', x, tp + 3, 1, 1);
+  }
+  for (let x = 0; x < 256; x++) { const h = 4 + Math.round(3 * Math.abs(Math.sin(x / 7))); F('#503000', x, 100 - h, 1, h); if (x % 4 === 0) F('#7C7C7C', x, 100 - h, 1, 1); }
+  const ex = 150, eb = top(ex);
+  F('#000', ex - 15, eb - 21, 32, 8); F('#000', ex - 13, eb - 14, 7, 14); F('#000', ex + 7, eb - 14, 7, 14); F('#000', ex - 20, eb - 26, 10, 7); F('#000', ex + 13, eb - 29, 9, 10);
+  F('#BCBCBC', ex - 14, eb - 20, 30, 6); F('#BCBCBC', ex - 12, eb - 14, 5, 14); F('#BCBCBC', ex + 8, eb - 14, 5, 14); F('#BCBCBC', ex - 19, eb - 25, 8, 5); F('#BCBCBC', ex + 14, eb - 28, 7, 8);
+  F('#7C7C7C', ex - 14, eb - 15, 30, 1); F('#7C7C7C', ex - 12, eb - 2, 5, 2); F('#7C7C7C', ex + 8, eb - 2, 5, 2);
+  return c;
+}
 function Plat(cfg) {
-  const L = genLevel(cfg), m = L.m, len = L.len, rows = L.rows, LW = len * T, lap = cfg.mode === 'lapas';
-  const p = { x: 3 * T, y: 12 * T, vx: 0, vy: 0, w: 22, h: 58, on: false, dir: 1, inv: 0, coy: 0, jb: 0 };
-  let cam = 0, safe = { x: p.x, y: p.y }, hist = [], comp = { x: p.x - 30, y: p.y, dir: 1 }, done = 0, msg = '', msgT = 0, got = 0, t = 0, waterY = 480;
-  const NEED = 8, P = BONUS[2] ? 560 : 330;
+  const lap = cfg.mode === 'lapas', L = lap ? genLapas(cfg) : genLevel(cfg), m = L.m, len = L.len, rows = L.rows, LW = len * T, WATER = 12 * T + 12;
+  const p = { x: 3 * T, y: (lap ? 11 : 12) * T, vx: 0, vy: 0, w: 22, h: 58, on: false, dir: 1, inv: 0, coy: 0, jb: 0, cr: false };
+  let cam = 0, safe = { x: p.x, y: p.y }, hist = [], comp = { x: p.x - 30, y: p.y, dir: 1 }, done = 0, msg = '', msgT = 0, got = 0, t = 0;
+  const NEED = BONUS.lapas ? 8 : 10, GI = BONUS.lapas ? 280 : 190, lg = [], taken = [];
+  const loseLapa = () => { if (got > 0) { got--; const it = taken.pop(); if (it) it.got = 0; return true; } return false; };
   const solid = (c, r) => r < 0 || r >= rows ? false : (c < 0 || c >= len) ? true : m[r][c] > 0;
   const flash = (s, d = 90) => { msg = s; msgT = d; };
-  const win = () => { if (done) return; done = 1; SFX.win(); flash(lap ? '¡CESTA LLENA!' : '¡PRUEBA SUPERADA!', 300); };
+  const win = () => { if (done) return; done = 1; SFX.win(); flash(lap ? '¡CESTA LLENA DE LAPAS!' : '¡PRUEBA SUPERADA!', 300); };
   function hurt(fromX) {
     SFX.hit(); p.inv = 90; p.vy = -7; p.vx = p.x < fromX ? -6 : 6;
-    if (lap) { if (got > 0) { got--; flash('¡AY! -1 LAPA', 60); } else flash('¡AY!', 50); }
+    if (lap) { if (loseLapa()) flash('¡AY! -1 LAPA (VUELVE A SU ROCA)', 60); else flash('¡AY!', 50); }
     else { APPLES = Math.max(0, APPLES - 2); flash('¡AY! -2 MANZANAS', 60); }
   }
   flash(cfg.name.toUpperCase(), 130);
   return {
-    pad: true, _p: p, _L: L, get _got() { return got; },
+    pad: lap ? 'crouch' : true, _p: p, _L: L, _lg: lg, get _got() { return got; }, get _need() { return NEED; },
     update() {
       t++; if (msgT > 0) msgT--;
-      if (done) { done++; p.vx *= .8; if (done > 140) next(); }
+      if (done) { done++; p.vx *= .8; p.cr = false; if (done > 140) next(); }
       else {
         if (jp) { p.jb = 8; jp = false; } else if (p.jb > 0) p.jb--;
-        if (K.l && !K.r) { p.vx = Math.max(p.vx - .55, -3.9); p.dir = -1; }
-        else if (K.r && !K.l) { p.vx = Math.min(p.vx + .55, 3.9); p.dir = 1; }
+        p.cr = !!K.d && p.on;
+        const mx = p.cr ? 1.6 : 3.9;
+        if (K.l && !K.r) { p.vx = Math.max(p.vx - .55, -mx); p.dir = -1; }
+        else if (K.r && !K.l) { p.vx = Math.min(p.vx + .55, mx); p.dir = 1; }
         else p.vx *= .78;
-        if (p.jb > 0 && p.coy > 0) { p.vy = -12.6; p.coy = 0; p.jb = 0; SFX.jump(); }
+        if (p.cr && Math.abs(p.vx) > mx) p.vx = Math.sign(p.vx) * mx;
+        if (p.jb > 0 && p.coy > 0) { p.vy = -12.6; p.coy = 0; p.jb = 0; p.cr = false; SFX.jump(); }
         if (!K.j && p.vy < -5) p.vy = -5;
       }
+      p.h = p.cr ? 44 : 58;
       p.vy = Math.min(p.vy + .55, 13);
       p.x += p.vx;
       const r0 = Math.floor((p.y - p.h) / T), r1 = Math.floor((p.y - 1) / T);
@@ -435,12 +492,13 @@ function Plat(cfg) {
       if (p.vy > 0) { const r = Math.floor(p.y / T); for (let c = c0; c <= c1; c++) if (solid(c, r)) { p.y = r * T; p.vy = 0; p.on = true; break; } }
       else if (p.vy < 0) { const r = Math.floor((p.y - p.h) / T); for (let c = c0; c <= c1; c++) if (solid(c, r)) { p.y = (r + 1) * T + p.h; p.vy = 0; break; } }
       p.coy = p.on ? 6 : Math.max(0, p.coy - 1);
-      if (p.on) { const r = Math.round(p.y / T); if (solid(c0, r) && solid(c1, r) && (!lap || p.y < 380)) safe = { x: p.x, y: p.y }; }
-      if (p.y > H + 100) { SFX.boom(); flash('¡BOOM!', 60); const bx = safe.x - p.dir * 64, br = Math.round(safe.y / T); p.x = (solid(Math.floor(bx / T), br) && !solid(Math.floor(bx / T), br - 1)) ? bx : safe.x; p.y = safe.y; p.vx = p.vy = 0; p.inv = 60; }
+      if (p.on) { const r = Math.round(p.y / T); if (solid(c0, r) && solid(c1, r)) safe = { x: p.x, y: p.y }; }
+      if (lap && p.y > WATER + 14) { SFX.bad(); flash('¡AL AGUA! ¡OS HABÉIS MOJADO!', 70); p.x = safe.x; p.y = safe.y; p.vx = p.vy = 0; p.inv = 60; }
+      else if (p.y > H + 100) { SFX.boom(); flash('¡BOOM!', 60); const bx = safe.x - p.dir * 64, br = Math.round(safe.y / T); p.x = (solid(Math.floor(bx / T), br) && !solid(Math.floor(bx / T), br - 1)) ? bx : safe.x; p.y = safe.y; p.vx = p.vy = 0; p.inv = 60; }
       if (p.inv > 0) p.inv--;
       if (!done) {
         for (const it of L.items) if (!it.got && Math.abs(it.x - p.x) < 22 && Math.abs(it.y - (p.y - 30)) < 36) {
-          it.got = 1; SFX.coin(); if (it.t === 'apple') APPLES++; else { got++; if (got >= NEED) win(); }
+          it.got = 1; SFX.coin(); if (it.t === 'apple') APPLES++; else { got++; taken.push(it); if (got === NEED) flash('¡YA TENÉIS ' + NEED + ' LAPAS! ¡A LA META!', 90); }
         }
         for (const e of L.en) {
           if (e.dead) { e.dead++; continue; }
@@ -453,21 +511,20 @@ function Plat(cfg) {
           }
         }
         if (lap) {
-          const w = t % P;
-          if (w === P - 160) { flash('¡QUE VIENE UNA OLA! ¡ARRIBA!', 80); SFX.bad(); }
-          if (w < P - 100) waterY = 480;
-          else if (w < P - 70) waterY = 480 - (w - (P - 100)) / 30 * 108;
-          else if (w < P - 25) waterY = 372;
-          else waterY = 372 + (w - (P - 25)) / 25 * 108;
-          if (waterY < 470 && p.y > waterY + 6 && !p.inv) { SFX.hit(); p.vx = -7; p.vy = -8; p.inv = 70; if (got > 0) got--; flash('¡REVOLCÓN! -1 LAPA', 60); }
-          if (p.x > LW - 5 * T && got < NEED && msgT <= 0) flash(`OS FALTAN ${NEED - got} LAPAS. ¡VOLVED!`, 90);
-        } else if (p.x >= L.goal) win();
+          if (t % GI === 0 && p.x < LW - 14 * T) { lg.push({ x: cam + W + 40, y: safe.y - 56, vx: -2.4 }); flash('¡GAVIOTA! ¡AGACHAOS!', 70); SFX.bad(); }
+          for (const g of lg) {
+            g.x += g.vx; g.y += ((safe.y - 56) - g.y) * .06;
+            if (!p.inv && Math.abs(g.x - p.x) < 24 && p.y - p.h < g.y + 7 && p.y > g.y - 7) { SFX.hit(); p.inv = 90; flash(loseLapa() ? '¡LA GAVIOTA OS QUITA UNA LAPA!' : '¡AY!', 60); }
+          }
+          for (let i = lg.length - 1; i >= 0; i--) if (lg[i].x < cam - 80) lg.splice(i, 1);
+        }
+        if (p.x >= L.goal) { if (!lap || got >= NEED) win(); else if (msgT <= 0) flash(`OS FALTAN ${NEED - got} LAPAS. ¡VOLVED!`, 90); }
       }
       p.x = Math.max(p.w / 2, Math.min(LW - p.w / 2, p.x));
       cam = Math.max(0, Math.min(LW - W, p.x - W * .4));
-      hist.push({ x: p.x, y: p.y }); if (hist.length > 14) hist.shift();
+      hist.push({ x: p.x, y: p.y, cr: p.cr }); if (hist.length > 14) hist.shift();
       const h0 = hist[0], tx = h0.x - p.dir * 26, ox = comp.x;
-      comp.x += (tx - comp.x) * .2; comp.y += (h0.y - comp.y) * .5;
+      comp.x += (tx - comp.x) * .2; comp.y += (h0.y - comp.y) * .5; comp.cr = p.cr;
       comp.run = Math.abs(comp.x - ox) > .5; if (Math.abs(comp.x - ox) > .3) comp.dir = comp.x > ox ? 1 : -1;
     },
     draw() {
@@ -475,15 +532,15 @@ function Plat(cfg) {
       if (img && img.width) {
         const s = Math.max(H / img.height, W * 1.35 / img.width), iw = img.width * s, ih = img.height * s;
         const prog = cam / Math.max(1, LW - W), [a, b] = cfg.pan || [0, 1], fx = a + (b - a) * prog;
-        ctx.drawImage(img, -(iw - W) * fx, (H - ih) * .35, iw, ih);
+        ctx.drawImage(img, Math.round(-(iw - W) * fx), Math.round((H - ih) * .35), iw, ih);
       }
-      dim(.12);
+      if (!lap) dim(.12);
       const cs = Math.floor(cam / T), ce = cs + Math.ceil(W / T) + 1, cx = Math.round(cam);
       for (let c = cs; c <= ce && c < len; c++) for (let r = 0; r < rows; r++) {
         const v = m[r][c]; if (!v) continue;
         drawTile(v, c * T - cx, r * T, !(r > 0 && m[r - 1][c]), lap);
       }
-      if (!lap) astFlag(L.goal - cx + 16, 12 * T, t);
+      astFlag(L.goal - cx + 16, (lap ? 11 : 12) * T, t);
       for (const it of L.items) {
         if (it.got) continue; const x = it.x - cx; if (x < -20 || x > W + 20) continue;
         if (it.t === 'apple') apple(x, it.y + Math.sin(t / 12 + it.x) * 2); else lapa(x, it.y);
@@ -493,23 +550,34 @@ function Plat(cfg) {
         if (e.dead) { if (e.dead < 30) { ctx.save(); ctx.translate(x, e.y); ctx.scale(1, .35); e.type === 'crab' ? crab(0, 0, t) : gull(0, 0, 1, 0); ctx.restore(); } continue; }
         e.type === 'crab' ? crab(x, e.y, t) : gull(x, e.y, Math.sign(e.vx) || 1, t);
       }
-      drawChar(other(), comp.x - cx, comp.y, { dir: comp.dir, run: comp.run, t });
-      if (!(p.inv > 0 && Math.floor(p.inv / 4) % 2)) drawChar(WHO, p.x - cx, p.y, { dir: p.dir, run: Math.abs(p.vx) > .5 && p.on, air: !p.on, t, arms: done ? 'up' : '' });
-      if (lap && waterY < 478) {
-        ctx.fillStyle = 'rgba(40,120,190,.72)'; ctx.beginPath(); ctx.moveTo(0, H);
-        for (let x = 0; x <= W; x += 20) ctx.lineTo(x, waterY + Math.sin(x / 40 + t / 6) * 5);
-        ctx.lineTo(W, H); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let x = 0; x < W; x += 40) ctx.fillRect(x + (t * 2) % 40, waterY - 3 + Math.sin(x / 40 + t / 6) * 5, 14, 3);
+      for (const g of lg) gull(g.x - cx, g.y + 14, -1, t);
+      drawChar(other(), comp.x - cx, comp.y, { dir: comp.dir, run: comp.run, t, crouch: comp.cr });
+      if (!(p.inv > 0 && Math.floor(p.inv / 4) % 2)) drawChar(WHO, p.x - cx, p.y, { dir: p.dir, run: Math.abs(p.vx) > .5 && p.on, air: !p.on, t, arms: done ? 'up' : '', crouch: p.cr });
+      if (lap) {
+        ctx.fillStyle = '#0058F8'; ctx.fillRect(0, WATER, W, H - WATER);
+        ctx.fillStyle = '#3CBCFC'; const o = -((cam + t * .6) % 48); for (let x = o; x < W; x += 48) ctx.fillRect(Math.round(x), WATER, 24, 4);
+        ctx.fillStyle = '#A4E4FC'; for (let x = o * 1.5 % 96; x < W; x += 96) ctx.fillRect(Math.round(x) + 30, WATER + 18 + Math.round(Math.sin(t / 20 + x) * 3), 12, 3);
       }
       panel(10, 10, 300, 34, .6); text(cfg.name, 160, 28, 9, '#ffd34d');
       panel(W - 170, 10, 160, 34, .6);
       if (lap) { lapa(W - 140, 30); text(`${got}/${NEED}`, W - 75, 28, 12); } else { apple(W - 140, 28); text('x ' + APPLES, W - 80, 28, 12); }
-      if (msgT > 0) text(msg, 400, 110, msg.length > 18 ? 14 : 20, '#ffd34d');
-      if (t < 300) text(isTouch ? '◀ ▶ ANDAR     ▲ SALTAR' : '← → ANDAR     ESPACIO SALTAR', 400, 150, 11, '#fff');
+      if (msgT > 0) text(msg, 400, 110, msg.length > 18 ? 13 : 20, '#ffd34d');
+      if (t < 300) text(lap ? (isTouch ? '◀ ▶ ANDAR   ▲ SALTAR   ▼ AGACHARSE' : '← → ANDAR  ESPACIO SALTAR  ↓ AGACHARSE') : (isTouch ? '◀ ▶ ANDAR     ▲ SALTAR' : '← → ANDAR     ESPACIO SALTAR'), 400, 150, 10, '#fff');
     },
   };
 }
 function drawTile(v, x, y, top, lap) {
+  if (v === 4) {
+    ctx.fillStyle = '#7C7C7C'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(x + 3, y + 6, 10, 5); ctx.fillRect(x + 18, y + 18, 9, 4);
+    ctx.fillStyle = '#503000'; ctx.fillRect(x + 14, y + 10, 3, 6); ctx.fillRect(x + 6, y + 22, 4, 3);
+    if (top) { ctx.fillStyle = '#005800'; ctx.fillRect(x, y, T, 5); ctx.fillStyle = '#00A800'; ctx.fillRect(x + 4, y, 8, 2); ctx.fillRect(x + 20, y, 6, 2); }
+    return;
+  }
+  if (v === 5) {
+    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#F0D0B0'; ctx.fillRect(x + 5, y + 8, 3, 3); ctx.fillRect(x + 20, y + 18, 3, 3); ctx.fillRect(x + 12, y + 26, 3, 3);
+    if (top) { ctx.fillStyle = '#F8D878'; ctx.fillRect(x, y, T, 4); }
+    return;
+  }
   if (v === 2) {
     ctx.fillStyle = '#b5773a'; ctx.fillRect(x, y, T, T); ctx.strokeStyle = '#5c3a17'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, T - 2, T - 2);
     ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + T - 4, y + T - 4); ctx.moveTo(x + T - 4, y + 4); ctx.lineTo(x + 4, y + T - 4); ctx.stroke(); return;
@@ -559,7 +627,7 @@ function drawShip(t) {
   text('BARCO', 40, 270, 10, '#fff');
 }
 function Musel() {
-  const pow = BONUS[0] ? 1 : .6, SHIP = 95, V = .55;
+  const pow = BONUS.musel ? 1 : .6, SHIP = 95, V = .55;
   const cols = ['#ffffff', '#c0392b', '#2c3e50', '#7f8c8d', '#2e86de', '#f1c40f', '#8e44ad', '#16a085'];
   const cars = cols.map((col, i) => ({ x: W + 70 + i * 140, heat: 0, fire: 0, burnt: 0, g: i === 0, col, gone: 0 }));
   const G = cars[0];
@@ -629,7 +697,7 @@ function person(x, y, sh, ha, mood) {
   ctx.stroke(); ctx.restore();
 }
 function Gloria() {
-  const PAT = BONUS[1] ? 640 : 420, GOAL = 10, MAXL = 4, DUR = 60 * 60;
+  const PAT = BONUS.gloria ? 640 : 420, GOAL = 10, MAXL = 4, DUR = 60 * 60;
   const SH = ['#e74c3c', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#2c3e50', '#d35400'], HA = ['#3b2314', '#111', '#c9a15b', '#7b4a2a', '#999'];
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const seats = [160, 400, 640].map((x, i) => ({ x, c: null, w: 20 + i * 50 }));
@@ -690,55 +758,135 @@ function Gloria() {
 }
 
 // ---------- Prueba: escanciar sidra ----------
+function bottle(x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+  ctx.fillStyle = '#005800'; rr(-8, -7, 16, 36, 4); ctx.fill(); ctx.fillStyle = '#00A800'; ctx.fillRect(-5, -4, 3, 28);
+  ctx.fillStyle = '#005800'; ctx.fillRect(-3, 27, 6, 12); ctx.fillStyle = '#FCE0A8'; ctx.fillRect(-8, 6, 16, 10); ctx.fillStyle = '#A80020'; ctx.fillRect(-4, 9, 8, 4);
+  ctx.restore();
+}
 function Sidra() {
-  const Z = BONUS[3] ? .3 : .2, TRIES = 6, NEED = 4;
-  let n = 0, ok = 0, m = 0, d = 1, zc = .5, anim = 0, hitp = false, end = 0, win = false, t = 0, msg = '';
-  const X = 260, Y = 432, S = 2.4;
+  const Z = BONUS.sidra ? 40 : 28, TRIES = 6, NEED = 4;
+  let n = 0, ok = 0, ph = 0, zc = 395, anim = 0, hitp = false, end = 0, win = false, t = 0, msg = '', gy = 380;
+  const X = 330, Y = 432, S = 2.4, hx = X + 15.5 * S, hy = Y - 62 * S, RT = 2 * Math.PI - .9, MX = hx - 38 * Math.sin(RT), MY = hy + 38 * Math.cos(RT);
   const sc = {
-    get _st() { return { m, zc, Z, anim }; },
+    get _st() { return { gy, zc, Z, anim }; },
     update() {
       t++; if (end) return;
       if (anim > 0) {
         if (--anim === 0) {
           if (ok >= NEED) { end = 1; win = true; SFX.win(); }
           else if (n - ok > TRIES - NEED) { end = 1; win = false; SFX.boom(); }
-          else zc = .25 + Math.random() * .5;
+          else zc = 365 + Math.random() * 45;
         }
         return;
       }
-      m += (.012 + n * .003) * d; if (m > 1) { m = 1; d = -1; } if (m < 0) { m = 0; d = 1; }
+      ph += .032 + n * .005; gy = 380 + 45 * Math.sin(ph);
     },
-    onTap() { if (end || anim) return; n++; hitp = Math.abs(m - zc) < Z / 2; if (hitp) { ok++; SFX.ok(); msg = '¡CULÍN PERFECTO!'; } else { SFX.bad(); msg = '¡AL SUELO!'; } anim = 80; },
+    onTap() {
+      if (end || anim) return; n++;
+      hitp = Math.abs(gy - zc) < Z / 2;
+      if (hitp) { ok++; SFX.ok(); msg = '¡CULÍN PERFECTO!'; } else { SFX.bad(); msg = gy < zc ? '¡MUY CERCA! ASÍ NO ROMPE' : '¡DEMASIADO LEJOS! ¡AL SUELO!'; }
+      anim = 90;
+    },
     draw() {
-      cover(IMG.gloria); dim(.55);
-      drawChar(other(), 110, Y, { s: 1.8, t });
+      cover(IMG.gloria); dim(.5);
+      const a = 90 - anim, rot = !anim ? Math.PI : a < 12 ? Math.PI - (Math.PI - RT) * a / 12 : anim < 12 ? RT + (Math.PI - RT) * (1 - anim / 12) : RT;
+      ctx.fillStyle = 'rgba(46,204,113,.45)'; ctx.fillRect(MX - 44, zc - Z / 2, 88, Z); ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 2; ctx.strokeRect(MX - 44, zc - Z / 2, 88, Z);
+      text('AQUÍ', MX + 66, zc, 8, '#9cff57');
+      drawChar(other(), 540, Y, { s: 2, dir: -1 });
+      ctx.strokeStyle = LOOK[other()].shirt; ctx.lineWidth = 10; ctx.lineCap = 'round'; ln(516, Y - 62, MX + 14, gy + 16);
+      ctx.fillStyle = '#FCE0A8'; ctx.beginPath(); ctx.arc(MX + 13, gy + 16, 6, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(230,240,255,.6)'; ctx.beginPath(); ctx.moveTo(MX - 11, gy); ctx.lineTo(MX + 11, gy); ctx.lineTo(MX + 8, gy + 32); ctx.lineTo(MX - 8, gy + 32); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#F8D878'; ctx.fillRect(MX - 12, gy - 2, 24, 3);
       drawChar(WHO, X, Y, { s: S, arms: 'sidra' });
-      const bx = X + 15.5 * S, by = Y - 62 * S, gx = X - 25 * S, gy = Y - 17 * S;
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(anim ? 2.5 : 2.9);
-      ctx.fillStyle = '#1f6b2e'; rr(-7, -6, 14, 34, 4); ctx.fill(); ctx.fillRect(-3, 26, 6, 12); ctx.fillStyle = '#f4e2a0'; ctx.fillRect(-7, 6, 14, 10);
-      ctx.restore();
-      ctx.fillStyle = 'rgba(230,240,255,.55)'; ctx.beginPath(); ctx.moveTo(gx - 10, gy - 18); ctx.lineTo(gx + 10, gy - 18); ctx.lineTo(gx + 7, gy + 12); ctx.lineTo(gx - 7, gy + 12); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-      if (anim > 0) {
-        const mx = bx - 20, my = by + 30, ex = hitp ? gx : gx + 55, ey = hitp ? gy - 14 : 446;
-        if (anim > 25) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx - 10, (my + ey) / 2, ex, ey); ctx.stroke(); }
-        if (hitp) { ctx.fillStyle = '#f2c94c'; ctx.fillRect(gx - 6, gy + 2, 12, 9); }
-        else { ctx.fillStyle = 'rgba(242,201,76,.7)'; ctx.beginPath(); ctx.ellipse(ex, 446, 30 - anim / 4, 4, 0, 0, 7); ctx.fill(); }
-        text(msg, 470, 120, 16, hitp ? '#9cff57' : '#ff5252');
+      bottle(hx, hy, rot);
+      if (anim > 0 && a >= 12 && anim > 18) {
+        ctx.strokeStyle = '#F8D878'; ctx.lineWidth = 4; ln(MX, MY, MX, hitp || gy < zc ? gy : 445);
+        if (hitp) { ctx.fillStyle = '#F8B800'; ctx.fillRect(MX - 7, gy + 18, 14, 12); }
+        else { ctx.fillStyle = '#F8D878'; for (let i = 0; i < 8; i++) ctx.fillRect(MX - 30 + Math.random() * 60, (gy < zc ? gy : 440) - Math.random() * 14, 3, 3); }
       }
-      const mx = 640, my = 70, mh = 320;
-      ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(mx - 24, my - 6, 48, mh + 12, 8); ctx.fill();
-      ctx.fillStyle = '#c0392b'; ctx.fillRect(mx - 18, my, 36, mh);
-      ctx.fillStyle = '#2ecc71'; ctx.fillRect(mx - 18, my + (1 - (zc + Z / 2)) * mh, 36, Z * mh);
-      const yy = my + (1 - m) * mh; ctx.fillStyle = '#ffd34d'; ctx.fillRect(mx - 30, yy - 3, 60, 6);
-      ctx.beginPath(); ctx.moveTo(mx - 40, yy - 9); ctx.lineTo(mx - 30, yy); ctx.lineTo(mx - 40, yy + 9); ctx.fill();
+      if (anim > 0) text(msg, 470, 120, 14, hitp ? '#9cff57' : '#ff5252');
       panel(10, 10, 360, 34, .65); text(`CULINES ${ok}/${NEED}   FALLOS ${n - ok}/${TRIES - NEED}`, 190, 28, 9);
-      if (!anim && !end) text('TOCA EN LA ZONA VERDE', 420, 60, 11, '#fff');
-      if (end) endPanel(win, win ? '¡ESCANCIADOR DE ORO!' : '¡SIDRA AL SUELO!', win ? 'Habéis escanciado como auténticos asturianos. ¡El festín os espera!' : 'Se os ha ido demasiada sidra al suelo. ¡Probad otra vez!');
+      if (!anim && !end) text('TOCA CUANDO EL VASO ESTÉ EN LA ZONA VERDE', 470, 60, 9, '#fff');
+      if (end) endPanel(win, win ? '¡ESCANCIADOR DE ORO!' : '¡SIDRA AL SUELO!', win ? 'Habéis escanciado como auténticos asturianos. ¡Ya solo queda la última prueba!' : 'Se os ha ido demasiada sidra al suelo. ¡Probad otra vez!');
     },
   };
   sc.onKey = sc.onTap;
   return sc;
+}
+
+// ---------- Prueba: terraza y gaviotas ----------
+function pincho(x, y) {
+  ctx.fillStyle = '#AC7C00'; ctx.fillRect(x - 12, y - 4, 24, 8); ctx.fillStyle = '#F8D878'; ctx.fillRect(x - 11, y - 10, 22, 6);
+  ctx.fillStyle = '#E40058'; ctx.fillRect(x - 6, y - 13, 12, 3); ctx.fillStyle = '#7C7C7C'; ctx.fillRect(x - 1, y - 24, 2, 14);
+}
+function wine(x, y) {
+  ctx.fillStyle = 'rgba(230,240,255,.75)'; ctx.fillRect(x - 1, y - 16, 2, 16); ctx.fillRect(x - 7, y - 2, 14, 2);
+  ctx.beginPath(); ctx.moveTo(x - 9, y - 34); ctx.lineTo(x + 9, y - 34); ctx.lineTo(x + 6, y - 16); ctx.lineTo(x - 6, y - 16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#A80020'; ctx.fillRect(x - 7, y - 27, 14, 9);
+}
+function Terraza() {
+  const DIVE = BONUS.terraza ? 125 : 95, DUR = 40 * 60, PX = 400, PY = 300;
+  let lives = BONUS.terraza ? 4 : 3, t = 0, cov = 0, cool = 0, nextG = 110, end = 0, win = false, saved = 0, msg = '', msgT = 0;
+  const gulls = [];
+  const tapar = () => { if (end || cov || cool) return; cov = 42; SFX.click(); };
+  return {
+    _g: gulls, get _busy() { return cov || cool; },
+    update() {
+      t++; if (msgT > 0) msgT--; if (end) return;
+      if (cov > 0) { if (--cov === 0) cool = 20; } else if (cool > 0) cool--;
+      if (--nextG <= 0) {
+        const side = Math.random() < .5 ? -1 : 1;
+        gulls.push({ side, k: 0, x0: side < 0 ? -40 : W + 40, y0: 50 + Math.random() * 60, st: 'in', x: side < 0 ? -40 : W + 40, y: 80, vx: 0, vy: 0, carry: false });
+        nextG = (Math.random() < .35 ? 48 : 100 + Math.random() * 70) + (BONUS.terraza ? 20 : 0);
+      }
+      for (const g of gulls) {
+        if (g.st === 'in') {
+          g.k = Math.min(1, g.k + 1 / DIVE); g.x = g.x0 + (PX - g.x0) * g.k; g.y = g.y0 + (PY - 22 - g.y0) * g.k * g.k;
+          if (g.k >= 1) {
+            g.st = 'out';
+            if (cov > 0) { g.vx = g.side * 5; g.vy = -5; saved++; SFX.stomp(); msg = '¡FUERA, GAVIOTA!'; msgT = 40; }
+            else { g.carry = true; g.vx = -g.side * 4; g.vy = -4; lives--; SFX.bad(); msg = '¡SE LLEVA UN PINCHO!'; msgT = 60; if (lives <= 0) { end = 1; win = false; SFX.boom(); } }
+          }
+        } else { g.x += g.vx; g.y += g.vy; }
+      }
+      for (let i = gulls.length - 1; i >= 0; i--) { const g = gulls[i]; if (g.st === 'out' && (g.y < -60 || g.x < -90 || g.x > W + 90)) gulls.splice(i, 1); }
+      if (!end && t >= DUR) { end = 1; win = true; SFX.win(); }
+    },
+    onTap: tapar, onKey: tapar,
+    draw() {
+      cover(IMG.gijon);
+      ctx.fillStyle = '#F8F8F8'; ctx.fillRect(0, 246, W, 6); for (let x = 8; x < W; x += 32) ctx.fillRect(x, 252, 4, 50);
+      ctx.fillStyle = '#AC7C00'; ctx.fillRect(0, 300, W, 150); ctx.fillStyle = '#881400';
+      for (let y = 300; y < H; y += 30) { ctx.fillRect(0, y, W, 2); for (let x = ((y / 30) % 2) * 40; x < W; x += 80) ctx.fillRect(x, y, 2, 30); }
+      ctx.fillStyle = '#503000'; ctx.fillRect(262, 270, 6, 90); ctx.fillRect(532, 270, 6, 90);
+      drawChar(WHO, 300, 370, { s: 1.5 }); drawChar(other(), 500, 370, { s: 1.5, dir: -1 });
+      ctx.fillStyle = '#F8F8F8'; ctx.fillRect(220, 312, 360, 56); ctx.fillStyle = '#E40058';
+      for (let i = 0; i < 360; i += 24) for (let j = 0; j < 56; j += 14) if (((i / 24) + (j / 14)) % 2 === 0) ctx.fillRect(220 + i, 312 + j, 24, 14);
+      ctx.fillStyle = '#503000'; ctx.fillRect(392, 368, 16, 70); ctx.fillRect(360, 432, 80, 8);
+      wine(335, 312); wine(465, 312);
+      ctx.fillStyle = '#FCFCFC'; ctx.beginPath(); ctx.ellipse(PX, 310, 46, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#BCBCBC'; ctx.lineWidth = 2; ctx.stroke();
+      const nP = Math.max(0, lives); for (let i = 0; i < nP; i++) pincho(PX + (i - (nP - 1) / 2) * 24, 306);
+      if (cov > 0) {
+        ctx.fillStyle = '#FCFCFC'; ctx.beginPath(); ctx.ellipse(PX, 306, 54, 30, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#7C7C7C'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#FCE0A8'; ctx.fillRect(PX - 16, 266, 32, 14); ctx.fillStyle = LOOK[WHO].shirt; ctx.fillRect(PX - 70, 268, 56, 10);
+      }
+      for (const g of gulls) {
+        const d = g.st === 'in' ? -g.side : (g.vx > 0 ? 1 : -1);
+        ctx.save(); ctx.translate(Math.round(g.x), Math.round(g.y)); ctx.scale(1.6, 1.6); gull(0, 14, d, t);
+        if (g.carry) { ctx.scale(.6, .6); pincho(d * 34, 4); }
+        ctx.restore();
+        if (g.st === 'in' && g.k < .18) text('!', g.side < 0 ? 22 : W - 22, g.y0 + 10, 24, '#ff5252');
+      }
+      panel(10, 10, 200, 34, .65); text('PINCHOS ' + Math.max(0, lives), 110, 28, 10, '#F8D878');
+      panel(300, 10, 200, 34, .65); text('TIEMPO ' + Math.max(0, Math.ceil((DUR - t) / 60)), 400, 28, 10);
+      panel(W - 210, 10, 200, 34, .65); text('ESPANTADAS ' + saved, W - 110, 28, 10, '#9cff57');
+      B('¡TAPAR!', 640, 408, 230, 56, cov ? '#2e9e44' : cool ? '#6b6b6b' : '#e8402a', tapar);
+      if (msgT > 0) text(msg, 400, 200, 16, '#ffd34d');
+      else if (t < 260 && !end) text('Toca TAPAR justo antes de que la gaviota llegue al plato', 400, 70, 9);
+      if (end) endPanel(win, win ? '¡PINCHO A SALVO!' : '¡SIN PINCHOS!', win ? `Habéis espantado ${saved} gaviotas. ¡El vino y el pincho son vuestros!` : 'Las gaviotas de Xixón se han comido todo. ¡Otra vez!');
+    },
+  };
 }
 
 // ---------- Final ----------
@@ -753,7 +901,7 @@ function Final() {
       panel(60, 18, 680, 235, .8);
       text('¡HABÉIS GANADO', 400, 52, 20, '#ffd34d'); text('LOS JUEGOS DEL HAMBRE!', 400, 84, 20, '#ffd34d');
       para('Vuestro premio: un menú para comer en familia en Alalunga Taberna Marinera.', 400, 124, 620, 11, '#fff');
-      text(`Decisiones acertadas: ${ACIERTOS}/4    Manzanas: ${APPLES}`, 400, 182, 9, '#9cff57');
+      text(`Decisiones acertadas: ${ACIERTOS}/5    Manzanas: ${APPLES}`, 400, 182, 9, '#9cff57');
       text('¡FELIZ NAVIDAD!', 400, 220, 18, '#ff5252');
       drawChar('el', 360, 440 - Math.abs(Math.sin(t / 9)) * 22, { s: 1.6, arms: 'up' });
       drawChar('ella', 440, 440 - Math.abs(Math.sin(t / 9 + 1.5)) * 22, { s: 1.6, arms: 'up', dir: -1 });
@@ -766,26 +914,29 @@ function Final() {
 // ---------- flujo del juego ----------
 const STEPS = [
   () => Title(),
-  () => Card({ bg: 'gijon', title: '¡FELIZ NAVIDAD, TRIBUTOS!', lines: ['Bienvenidos a los Juegos del Hambre de Xixón. El Capitolio os ha preparado 4 pruebas por toda la ciudad.', 'Antes de cada prueba tendréis que tomar una decisión: si acertáis, la prueba será más fácil.', 'Si las superáis todas... os espera un PREMIO SORPRESA.'], btn: '¡ADELANTE!' }),
+  () => Card({ bg: 'gijon', title: '¡FELIZ NAVIDAD, TRIBUTOS!', lines: ['Bienvenidos a los Juegos del Hambre de Xixón. El Capitolio os ha preparado 5 pruebas por toda la ciudad.', 'Antes de cada prueba tendréis que tomar una decisión: si acertáis, la prueba será más fácil.', 'Si las superáis todas... os espera un PREMIO SORPRESA.'], btn: '¡ADELANTE!' }),
   () => Select(),
-  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Salís de La Laboral rumbo al puerto de El Musel.', 'Corred, saltad y coged manzanas. ¡Pisad a las gaviotas! Llegad a la bandera de META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
+  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Salís de La Laboral rumbo al mar. Corred, saltad y coged manzanas. ¡Pisad a las gaviotas!', 'Llegad a la bandera de META: os espera una terraza...'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'laboral', name: 'La Laboral', seed: 7, len: 100, pan: [0, 1] }),
-  () => Quiz(0),
-  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 1 · EL MUSEL', lines: ['Los coches avanzan por el puerto hacia el barco... ¡y se incendian!', 'El Guppy va el primero de la cola: tiene que llegar al barco sin quemarse.'], ctrl: 'Toca con el dedo (o haz clic) en cada coche que tenga fuego. Cada toque le echa agua. La barra de encima indica cuánto se está quemando.', btn: '¡AL AGUA!' }),
+  () => Quiz('terraza', 1),
+  () => Card({ bg: 'gijon', title: 'PRUEBA 1 · LA TERRAZA', lines: ['Por fin sentados en una terraza frente al mar, con dos copas de vino y un pincho.', 'Pero las gaviotas de Xixón vienen a robarlo... ¡una detrás de otra! Aguantad 40 segundos sin quedaros sin pinchos.'], ctrl: 'Toca el botón TAPAR (o cualquier parte de la pantalla, o ESPACIO) justo antes de que la gaviota llegue al plato. La servilleta solo tapa un momento: no te adelantes.', btn: '¡A DEFENDER EL PINCHO!' }),
+  () => Terraza(),
+  () => Quiz('musel', 2),
+  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 2 · EL MUSEL', lines: ['Los coches avanzan por el puerto hacia el barco... ¡y se incendian!', 'El Guppy va el primero de la cola: tiene que llegar al barco sin quemarse.'], ctrl: 'Toca con el dedo (o haz clic) en cada coche que tenga fuego. Cada toque le echa agua. La barra de encima indica cuánto se está quemando.', btn: '¡AL AGUA!' }),
   () => Musel(),
   () => Card({ bg: 'gijon', title: 'ETAPA 2 · EL ELOGIO', lines: ['Subís al cerro de Santa Catalina, junto al Elogio del Horizonte.', 'Después, a través de Cimavilla, hasta la calle Begoña. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Elogio del Horizonte', seed: 21, len: 110, pan: [0, .45] }),
-  () => Quiz(1),
-  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 2 · GLORIA', lines: ['¡El bar de la calle Begoña está a reventar!', 'Servid 10 pedidos antes de que se vayan 4 clientes enfadados.'], ctrl: '1) Toca abajo el botón CAÑA o CROQUETAS. 2) Toca al cliente que lo ha pedido (mira su bocadillo). La barrita de color es su paciencia.', btn: '¡A SERVIR!' }),
+  () => Quiz('gloria', 3),
+  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 3 · GLORIA', lines: ['¡El bar de la calle Begoña está a reventar!', 'Servid 10 pedidos antes de que se vayan 4 clientes enfadados.'], ctrl: '1) Toca abajo el botón CAÑA o CROQUETAS. 2) Toca al cliente que lo ha pedido (mira su bocadillo). La barrita de color es su paciencia.', btn: '¡A SERVIR!' }),
   () => Gloria(),
-  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Recorréis el Muro y la playa de San Lorenzo camino de la costa. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
+  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Recorréis el Muro y la playa de San Lorenzo camino de la sidrería. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Playa de San Lorenzo', seed: 33, len: 110, pan: [.55, 1] }),
-  () => Quiz(2),
-  () => Card({ bg: 'costa', title: 'PRUEBA 3 · LAPAS', lines: ['Coged 8 lapas de las rocas de la costa asturiana.', 'Cuando avise la ola, ¡subid a las rocas altas o os revolcará! Ojo con los cangrejos.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (en ordenador: flechas y ESPACIO). Pasa por encima de una lapa para cogerla. Pisa a los cangrejos desde arriba.', btn: '¡A POR ELLAS!' }),
-  () => Plat({ bg: 'costa', name: 'Costa asturiana', seed: 45, len: 90, pan: [0, 1], mode: 'lapas' }),
-  () => Quiz(3),
-  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Antes del gran final toca escanciar sidra, como manda la tradición.', 'Echad 4 culines buenos antes de fallar 3.'], ctrl: 'La marca amarilla sube y baja por la barra. Toca la pantalla (o pulsa ESPACIO) justo cuando esté en la zona VERDE.', btn: '¡A ESCANCIAR!' }),
+  () => Quiz('sidra', 4),
+  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Toca escanciar sidra, como manda la tradición.', 'Echad 4 culines buenos antes de fallar 3.'], ctrl: 'Tu compañero sube y baja el vaso. Toca la pantalla (o ESPACIO) cuando el borde del vaso esté en la zona VERDE: la botella se volcará y caerá la sidra.', btn: '¡A ESCANCIAR!' }),
   () => Sidra(),
+  () => Quiz('lapas', 5),
+  () => Card({ bg: 'playa', title: 'PRUEBA 5 · LAPAS', lines: ['Última prueba: la playa, con las rocas y el Elogio del Horizonte allá arriba.', 'Avanzad hacia la derecha cogiendo lapas y saltando de piedra en piedra, ¡sin mojaros! Necesitáis 10 lapas (8 si acertasteis) para pasar la META.'], ctrl: '◀ ▶ andar, ▲ saltar, ▼ agacharse (ordenador: flechas, ESPACIO y ↓). Si caéis al agua volvéis a la última piedra. Agachaos cuando pase una gaviota en vuelo rasante.', btn: '¡A POR ELLAS!' }),
+  () => Plat({ bg: 'playa', name: 'Playa de las lapas', seed: 45, len: 100, pan: [0, 1], mode: 'lapas' }),
   () => Card({ bg: 'alalunga', title: '¡LLEGÁIS A ALALUNGA!', lines: ['Habéis superado todas las pruebas de los Juegos del Hambre de Xixón.', 'La puerta azul de la taberna marinera se abre...'], btn: '¡ENTRAR!' }),
   () => Final(),
 ];
@@ -811,7 +962,7 @@ function loop(ts) {
 }
 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ffd34d'; ctx.font = '16px monospace'; ctx.textAlign = 'center'; ctx.fillText('Cargando...', W / 2, H / 2);
 Promise.all([loadAll(), Promise.race([document.fonts ? document.fonts.load(`16px 'Press Start 2P'`) : 0, new Promise(r => setTimeout(r, 2500))])])
-  .then(() => { go(STEPS[step]()); requestAnimationFrame(loop); });
+  .then(() => { IMG.playa = makePlaya(); go(STEPS[step]()); requestAnimationFrame(loop); });
 </script>
 </body>
 </html>
