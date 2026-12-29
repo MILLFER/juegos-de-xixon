@@ -135,6 +135,9 @@ const hit = (t, b) => t.x >= b.x && t.x <= b.x + b.w && t.y >= b.y && t.y <= b.y
 const LOOK = {
   el: { shirt: '#3d6fd6', shirt2: '#2b55ad', pants: '#2a2f45', shoe: '#1b1b1b' },
   ella: { shirt: '#f1e8d4', shirt2: '#d2c3a3', pants: '#3a3550', shoe: '#5a2a1a', scarf: '#c0392b' },
+  fam1: { shirt: '#27ae60', shirt2: '#1e8449', pants: '#2a2f45', shoe: '#1b1b1b', hair: '#3b2414' },
+  fam2: { shirt: '#8e44ad', shirt2: '#6c3483', pants: '#2a2f45', shoe: '#1b1b1b', hair: '#1b1b1b' },
+  fam3: { shirt: '#e67e22', shirt2: '#ba6418', pants: '#3a3550', shoe: '#5a2a1a', hair: '#7a4a22' },
 };
 function drawChar(who, x, y, f = {}) {
   const s = f.s || 1, L = LOOK[who], t = f.t || 0, dir = f.dir || 1;
@@ -179,6 +182,11 @@ function blob(cs, fill, stroke) {
 }
 // Caricaturas: él (pelo blanco abundante) y ella (melena cobriza, gafas de sol en la cabeza, perlas)
 function drawHead(who, open) {
+  if (LOOK[who] && LOOK[who].hair) { const L = LOOK[who];
+    ctx.fillStyle = '#000'; ctx.fillRect(-15, -17, 30, 33); ctx.fillStyle = '#f3c3a0'; ctx.fillRect(-13, -12, 26, 26);
+    ctx.fillStyle = L.hair; ctx.fillRect(-14, -16, 28, 8); ctx.fillRect(-14, -8, 4, 8); ctx.fillRect(10, -8, 4, 8);
+    ctx.fillStyle = '#000'; ctx.fillRect(-7, -2, 3, 4); ctx.fillRect(4, -2, 3, 4); ctx.fillRect(-4, 7, 8, open ? 4 : 2);
+    ctx.fillStyle = 'rgba(240,100,100,.5)'; ctx.fillRect(-11, 3, 4, 3); ctx.fillRect(7, 3, 4, 3); return; }
   const el = who === 'el', skin = el ? '#f3c3a0' : '#f5c9aa', inkc = '#3a2418', blink = (GT + (el ? 0 : 97)) % 230 < 7;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (el) blob([[-15, -3, 9], [-12, -13, 10], [-2, -18, 11], [10, -15, 10], [16, -5, 8], [15, 4, 6], [-16, 5, 6]], '#f7f7f2', '#8e959e');
@@ -464,12 +472,40 @@ function sceneArbol() {
     F('#F8D878', cx - 1, 2, 3, 9); F('#F8D878', cx - 4, 5, 9, 3); F('#FCFCFC', cx, 6, 1, 1);
   });
 }
+
+function sceneLaboralLejos() {
+  return mkScene(512, 144, ({ F, O, D, disc, sky, R }) => {
+    sky(['#3CBCFC', '#3CBCFC', '#A4E4FC', '#FCFCFC'], 0, 100);
+    for (const [x, y, ww] of [[20, 14, 40], [140, 24, 30], [300, 10, 46], [420, 20, 36]]) { F('#FCFCFC', x, y, ww, 4); F('#FCFCFC', x + 6, y - 3, ww - 14, 3); F('#BCBCBC', x + 2, y + 4, ww - 4, 1); }
+    // montañas verdes: lejanas y cercanas
+    for (let x = 0; x < 512; x++) { const t = 40 + Math.round(16 * Math.abs(Math.sin(x / 41)) + 6 * Math.sin(x / 13)); F('#000', x, t - 1, 1, 1); F('#58D854', x, t, 1, 144 - t); if (x % 5 === 0) F('#B8F8B8', x, t + 1, 1, 1); }
+    for (let x = 0; x < 512; x++) { const t = 70 + Math.round(10 * Math.sin(x / 29 + 1) + 4 * Math.sin(x / 9)); F('#000', x, t - 1, 1, 1); F('#00A800', x, t, 1, 144 - t); }
+    for (let i = 0; i < 60; i++) { const x = Math.floor(R() * 512), y = 80 + Math.floor(R() * 20); disc('#005800', x, y, 2 + Math.floor(R() * 2)); }
+    F('#58D854', 0, 100, 512, 44); for (let x = 0; x < 512; x += 6) F('#00A800', x, 100 + (x % 12 ? 4 : 10), 3, 1);
+    const SA = '#FCA044', SH = '#AC7C00', HL = '#FCE0A8', cx = 256;
+    // alas con tejado rojo y soportales
+    O(SA, cx - 80, 88, 160, 16); F('#A81000', cx - 80, 86, 160, 2); F('#000', cx - 80, 85, 160, 1);
+    for (let x = cx - 77; x < cx + 78; x += 5) { F(SH, x, 91, 2, 3); F('#503000', x + 1, 98, 2, 6); }
+    F(HL, cx - 80, 96, 160, 1);
+    // iglesia con cúpula
+    disc('#000', cx - 34, 80, 11); disc(SA, cx - 34, 80, 10); for (let i = -8; i <= 8; i += 4) F(SH, cx - 34 + i, 72, 1, 8);
+    O(HL, cx - 36, 66, 4, 4); F('#000', cx - 35, 61, 2, 5); F('#000', cx - 37, 62, 6, 1);
+    O(SA, cx - 48, 80, 28, 8);
+    // la torre
+    O(SA, cx - 5, 34, 11, 54); F(SH, cx - 4, 38, 1, 48); F(SH, cx + 4, 38, 1, 48); F(HL, cx - 5, 44, 11, 1); F(HL, cx - 5, 58, 11, 1);
+    F('#000', cx - 3, 47, 2, 7); F('#000', cx + 2, 47, 2, 7);
+    O(SA, cx - 4, 28, 9, 6); F('#000', cx - 2, 29, 1, 4); F('#000', cx + 2, 29, 1, 4);
+    O(SA, cx - 2, 23, 5, 5); O(SA, cx - 1, 19, 3, 4); F('#F8B800', cx, 17, 1, 2);
+    // árboles a los lados
+    for (const x of [cx - 100, cx - 92, cx + 92, cx + 102, 60, 72, 440, 452]) { F('#503000', x, 96, 2, 6); disc('#000', x + 1, 91, 6); disc('#005800', x + 1, 91, 5); F('#58D854', x - 1, 88, 2, 2); }
+  });
+}
 function buildScenes() {
-  IMG.laboral = sceneLaboral(); IMG.gijon = sceneGijon(); IMG.musel = sceneMusel(); IMG.guppy = sceneGuppy();
+  IMG.laboral = sceneLaboral(); IMG.laboral_lejos = sceneLaboralLejos(); IMG.gijon = sceneGijon(); IMG.musel = sceneMusel(); IMG.guppy = sceneGuppy();
   IMG.gloria = sceneGloria(); IMG.gloria_in = sceneGloriaIn(); IMG.alalunga = sceneAlalunga(); IMG.arbol = sceneArbol(); IMG.playa = makePlaya();
 }
 function Galeria() {
-  const list = ['arbol', 'laboral', 'gijon', 'musel', 'guppy', 'gloria', 'gloria_in', 'alalunga', 'playa'];
+  const list = ['laboral_lejos', 'laboral', 'gijon', 'musel', 'guppy', 'gloria', 'gloria_in', 'alalunga', 'playa'];
   return { draw() { ctx.fillStyle = '#222'; ctx.fillRect(0, 0, W, H); list.forEach((k, i) => { const x = (i % 3) * 266 + 2, y = Math.floor(i / 3) * 150 + 2; coverRect(IMG[k], x, y, 262, 146); }); } };
 }
 
@@ -825,49 +861,42 @@ function drawShip(t) {
   text('BARCO', 40, 270, 10, '#fff');
 }
 function Musel() {
-  const pow = BONUS.musel ? 1 : .6, SHIP = 95, V = .55;
-  const cols = ['#ffffff', '#c0392b', '#2c3e50', '#7f8c8d', '#2e86de', '#f1c40f', '#8e44ad', '#16a085'];
-  const cars = cols.map((col, i) => ({ x: W + 70 + i * 140, heat: 0, fire: 0, burnt: 0, g: i === 0, col, gone: 0 }));
+  const pow = BONUS.musel ? 1 : .6, DUR = 40 * 60, SPREAD = BONUS.musel ? 300 : 230, SPARK = BONUS.musel ? 420 : 330;
+  const cols = ['#ffffff', '#c0392b', '#2c3e50', '#7f8c8d', '#2e86de', '#f1c40f'];
+  const cars = cols.map((col, i) => ({ x: 180 + i * 112, heat: 0, fire: 0, burnt: 0, g: i === 0, col, sp: 0 }));
   const G = cars[0];
-  let t = 0, sp = 50, px = 400, tx = 400, spr = 0, tgt = null, end = 0, win = false;
-  const vis = c => !c.gone && c.x > SHIP + 20 && c.x < W - 30;
+  let t = 0, spark = 60, px = 400, tx = 400, spr = 0, tgt = null, end = 0, win = false;
+  const ignite = c => { if (c && !c.burnt && c.fire === 0) { c.fire = .35; c.sp = 0; } };
+  const sparkLast = () => { for (let i = cars.length - 1; i >= 0; i--) if (!cars[i].burnt) { ignite(cars[i]); return; } };
   return {
+    _cars: cars,
     update() {
       if (end) return; t++;
-      for (const c of cars) { c.x -= V; if (c.x < SHIP) c.gone = 1; }
-      if (--sp <= 0) {
-        sp = 85; const vs = cars.filter(c => vis(c) && !c.burnt && c.fire === 0);
-        const c = (vis(G) && G.fire === 0 && Math.random() < .4) ? G : vs[Math.floor(Math.random() * vs.length)];
-        if (c) c.fire = .35;
-      }
-      for (const c of cars) {
-        if (c.burnt || c.gone) continue;
-        if (c.fire > 0) { c.fire = Math.min(1, c.fire + .003); c.heat += c.fire * (c.g ? .2 : .3); } else c.heat = Math.max(0, c.heat - .1);
-        if (c.heat >= 100) { c.burnt = 1; c.fire = 0; SFX.boom(); if (c.g) { end = 1; win = false; } }
-      }
-      if (!end && G.gone) { end = 1; win = true; SFX.win(); }
+      if (--spark <= 0) { spark = SPARK; sparkLast(); }
+      cars.forEach((c, i) => {
+        if (c.burnt) return;
+        if (c.fire > 0) { c.fire = Math.min(1, c.fire + .003); c.heat += c.fire * (c.g ? .25 : .3); if (++c.sp >= SPREAD) { c.sp = 0; ignite(cars[i - 1]); } }
+        else { c.heat = Math.max(0, c.heat - .1); c.sp = 0; }
+        if (c.heat >= 100) { c.burnt = 1; c.fire = 0; SFX.boom(); ignite(cars[i - 1]); if (c.g) { end = 1; win = false; } }
+      });
+      if (!end && t >= DUR) { end = 1; win = true; SFX.win(); }
       if (tgt) tx = tgt.x; px += (tx - px) * .2; if (spr > 0) spr--;
     },
     onTap(tp) {
       if (end) return;
-      let best = null; for (const c of cars) if (!c.gone && Math.abs(tp.x - c.x) < 66 && tp.y > 180 && (!best || Math.abs(tp.x - c.x) < Math.abs(tp.x - best.x))) best = c;
+      let best = null; for (const c of cars) if (Math.abs(tp.x - c.x) < 56 && tp.y > 180 && (!best || Math.abs(tp.x - c.x) < Math.abs(tp.x - best.x))) best = c;
       if (best) { tgt = best; spr = 16; SFX.water(); if (!best.burnt) best.fire = Math.max(0, best.fire - pow); if (best.fire < .05) best.fire = 0; }
     },
     draw() {
       cover(IMG.musel); dim(.3);
       ctx.fillStyle = 'rgba(45,45,50,.9)'; ctx.fillRect(0, 335, W, 115);
-      ctx.fillStyle = '#e8c547'; for (let x = (-t * V) % 60; x < W; x += 60) ctx.fillRect(x, 410, 30, 4);
+      ctx.fillStyle = '#e8c547'; for (let x = 10; x < W; x += 60) ctx.fillRect(x, 410, 30, 4);
       for (const c of cars) {
-        if (c.gone || c.x > W + 80) continue;
         drawCar(c, 392, t);
         if (!c.burnt && c.heat > 0) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(c.x - 45, 238, 90, 9); ctx.fillStyle = c.heat > 70 ? '#ff3b30' : c.heat > 40 ? '#ff9800' : '#ffd34d'; ctx.fillRect(c.x - 44, 239, 88 * c.heat / 100, 7); }
       }
       drawShip(t);
-      if (!G.gone && G.x < W + 60) {
-        const gx = Math.max(150, Math.min(W - 80, G.x));
-        text('¡SALVA EL GUPPY!', gx, 205, 9, '#9cff57');
-        ctx.fillStyle = '#9cff57'; ctx.beginPath(); ctx.moveTo(gx - 8, 218); ctx.lineTo(gx + 8, 218); ctx.lineTo(gx, 228); ctx.fill();
-      } else if (!G.gone) text('Ya llega el Guppy por la derecha... ▶', 400, 205, 9, '#9cff57');
+      if (!G.burnt) { const gx = G.x + 10; text('¡SALVA EL GUPPY!', gx, 205, 9, '#9cff57'); ctx.fillStyle = '#9cff57'; ctx.beginPath(); ctx.moveTo(gx - 8, 218); ctx.lineTo(gx + 8, 218); ctx.lineTo(gx, 228); ctx.fill(); }
       if (spr > 0 && tgt) {
         ctx.strokeStyle = 'rgba(120,200,255,.95)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(px + 14, 392); ctx.quadraticCurveTo((px + tgt.x) / 2 + 30, 250, tgt.x, 330); ctx.stroke();
@@ -875,10 +904,9 @@ function Musel() {
       }
       drawChar(other(), px - 34, 446, { t, run: Math.abs(tx - px) > 2 });
       drawChar(WHO, px, 446, { t, run: Math.abs(tx - px) > 2, arms: spr ? 'up' : '' });
-      const left = G.gone ? 0 : Math.max(0, Math.round((G.x - SHIP) / Math.max(1, W + 70 - SHIP) * 100));
-      panel(260, 10, 280, 36, .6); text('GUPPY AL BARCO: ' + (100 - left) + '%', 400, 29, 10);
+      panel(260, 10, 280, 36, .6); text('AGUANTAD: ' + Math.max(0, Math.ceil((DUR - t) / 60)) + ' s', 400, 29, 10);
       if (t < 260 && !end) text('Toca los coches que ardan para echarles agua', 400, 70, 9, '#fff');
-      if (end) endPanel(win, win ? '¡GUPPY A SALVO!' : '¡BOOM!', win ? `El Guppy ha llegado sano y salvo al barco. Coches quemados: ${cars.filter(c => c.burnt).length}. ¡Los bomberos de Xixón os quieren fichar!` : 'El Guppy se ha quemado. ¡Otra vez, tributos!');
+      if (end) endPanel(win, win ? '¡GUPPY A SALVO!' : '¡BOOM!', win ? `Habéis frenado el fuego y el Guppy sigue intacto. Coches quemados: ${cars.filter(c => c.burnt).length}. ¡Los bomberos de Xixón os quieren fichar!` : 'El Guppy se ha quemado. ¡Otra vez, tributos!');
     },
   };
 }
@@ -1058,7 +1086,7 @@ function Terraza() {
       ctx.fillStyle = '#AC7C00'; ctx.fillRect(0, 300, W, 150); ctx.fillStyle = '#881400';
       for (let y = 300; y < H; y += 30) { ctx.fillRect(0, y, W, 2); for (let x = ((y / 30) % 2) * 40; x < W; x += 80) ctx.fillRect(x, y, 2, 30); }
       ctx.fillStyle = '#503000'; ctx.fillRect(262, 270, 6, 90); ctx.fillRect(532, 270, 6, 90);
-      drawChar(WHO, 300, 370, { s: 1.5 }); drawChar(other(), 500, 370, { s: 1.5, dir: -1 });
+      drawChar(WHO, 292, 376, { s: 2.3 }); drawChar(other(), 508, 376, { s: 2.3, dir: -1 });
       ctx.fillStyle = '#F8F8F8'; ctx.fillRect(220, 312, 360, 56); ctx.fillStyle = '#E40058';
       for (let i = 0; i < 360; i += 24) for (let j = 0; j < 56; j += 14) if (((i / 24) + (j / 14)) % 2 === 0) ctx.fillRect(220 + i, 312 + j, 24, 14);
       ctx.fillStyle = '#503000'; ctx.fillRect(392, 368, 16, 70); ctx.fillRect(360, 432, 80, 8);
@@ -1097,14 +1125,13 @@ function Final() {
       cover(IMG.alalunga); dim(.3);
       for (const c of conf) { ctx.fillStyle = c.c; ctx.fillRect(c.x + Math.sin(c.r) * 6, c.y, 6, 4 + Math.abs(Math.cos(c.r)) * 4); }
       panel(60, 18, 680, 235, .8);
-      text('¡HABÉIS GANADO', 400, 52, 20, '#ffd34d'); text('LOS JUEGOS DEL HAMBRE!', 400, 84, 20, '#ffd34d');
-      para('Vuestro premio: un menú para comer en familia en Alalunga Taberna Marinera.', 400, 124, 620, 11, '#fff');
+      text('¡HABÉIS GANADO UNA', 400, 52, 20, '#ffd34d'); text('COMIDA EN FAMILIA!', 400, 84, 20, '#ffd34d');
+      para('Os espera toda la familia en Alalunga Taberna Marinera. ¡Habéis superado los Juegos del Hambre de Xixón!', 400, 124, 620, 10, '#fff');
       text(`Decisiones acertadas: ${ACIERTOS}/5    Manzanas: ${APPLES}`, 400, 182, 9, '#9cff57');
       text('¡FELIZ NAVIDAD!', 400, 220, 18, '#ff5252');
-      drawChar('el', 360, 440 - Math.abs(Math.sin(t / 9)) * 22, { s: 1.6, arms: 'up' });
-      drawChar('ella', 440, 440 - Math.abs(Math.sin(t / 9 + 1.5)) * 22, { s: 1.6, arms: 'up', dir: -1 });
-      B('VER EL RESTAURANTE', 155, 405, 250, 48, '#139aa1', () => window.open(RESTAURANTE_URL, '_blank'));
-      B('JUGAR OTRA VEZ', 645, 405, 250, 48, '#e8402a', () => location.href = location.pathname, true);
+      ['fam1', 'el', 'fam2', 'ella', 'fam3'].forEach((w, i) => drawChar(w, 250 + i * 75, 440 - Math.abs(Math.sin(t / 9 + i * 1.3)) * 22, { s: 1.5, arms: 'up', dir: i > 2 ? -1 : 1, open: true }));
+      B('VER EL RESTAURANTE', 115, 405, 200, 48, '#139aa1', () => window.open(RESTAURANTE_URL, '_blank'));
+      B('JUGAR OTRA VEZ', 685, 405, 200, 48, '#e8402a', () => location.href = location.pathname, true);
     },
   };
 }
@@ -1115,27 +1142,27 @@ const STEPS = [
   () => Card({ bg: 'gijon', title: '¡FELIZ NAVIDAD, PAREJA!', lines: ['Antes de cada prueba tendréis que tomar una decisión: si acertáis, la prueba será más fácil.', 'Si las superáis todas... os espera un PREMIO SORPRESA.'], btn: '¡ADELANTE!' }),
   () => Select(),
   () => Quiz('terraza', 1),
-  () => Card({ bg: 'gijon', title: 'PRUEBA 1 · LA TERRAZA', lines: ['Por fin sentados en una terraza frente al mar, con dos copas de vino y un pincho.', 'Pero las gaviotas de Xixón vienen a robarlo... ¡una detrás de otra! Aguantad 40 segundos sin quedaros sin pinchos.'], ctrl: 'Toca el botón TAPAR (o cualquier parte de la pantalla, o ESPACIO) justo antes de que la gaviota llegue al plato. La servilleta solo tapa un momento: no te adelantes.', btn: '¡A DEFENDER EL PINCHO!' }),
+  () => Card({ bg: 'gijon', title: 'PRUEBA 1 · LA TERRAZA', lines: ['¡Que las gaviotas no os roben el pincho!'], btn: '¡A DEFENDER EL PINCHO!' }),
   () => Terraza(),
-  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Con el pincho a salvo, salís de La Laboral rumbo al puerto de El Musel.', 'Corred, saltad y coged manzanas. ¡Pisad a las gaviotas! Llegad a la bandera de META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
-  () => Plat({ bg: 'laboral', name: 'La Laboral', seed: 7, len: 100, pan: [0, 1] }),
+  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Corred hasta la META cogiendo manzanas.'], btn: '¡VAMOS!' }),
+  () => Plat({ bg: 'laboral_lejos', name: 'La Laboral', seed: 7, len: 100, pan: [0, 1] }),
   () => Quiz('musel', 2),
-  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 2 · EL MUSEL', lines: ['Los coches avanzan por el puerto hacia el barco... ¡y se incendian!', 'El Guppy va el primero de la cola: tiene que llegar al barco sin quemarse.'], ctrl: 'Toca con el dedo (o haz clic) en cada coche que tenga fuego. Cada toque le echa agua. La barra de encima indica cuánto se está quemando.', btn: '¡AL AGUA!' }),
+  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 2 · EL MUSEL', lines: ['¡El fuego avanza por la cola! Que no llegue al Guppy.'], btn: '¡AL AGUA!' }),
   () => Musel(),
-  () => Card({ bg: 'gijon', title: 'ETAPA 2 · EL ELOGIO', lines: ['Subís al cerro de Santa Catalina, junto al Elogio del Horizonte.', 'Después, a través de Cimavilla, hasta la calle Begoña. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
+  () => Card({ bg: 'gijon', title: 'ETAPA 2 · EL ELOGIO', lines: ['Del Elogio a la calle Begoña. ¡A la META!'], btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Elogio del Horizonte', seed: 21, len: 110, pan: [0, .45] }),
   () => Quiz('gloria', 3),
-  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 3 · GLORIA', lines: ['¡El bar de la calle Begoña está a reventar!', 'Servid 10 pedidos antes de que se vayan 4 clientes enfadados.'], ctrl: '1) Toca abajo el botón CAÑA o CROQUETAS. 2) Toca al cliente que lo ha pedido (mira su bocadillo). La barrita de color es su paciencia.', btn: '¡A SERVIR!' }),
+  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 3 · GLORIA', lines: ['Servid 10 pedidos sin que se enfaden los clientes.'], btn: '¡A SERVIR!' }),
   () => Gloria(),
-  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Recorréis el Muro y la playa de San Lorenzo camino de la sidrería. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
+  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Por el Muro de San Lorenzo hasta la META.'], btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Playa de San Lorenzo', seed: 33, len: 110, pan: [.55, 1] }),
   () => Quiz('sidra', 4),
-  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Toca escanciar sidra, como manda la tradición.', 'Echad 4 culines buenos antes de fallar 3.'], ctrl: 'Tu compañero sube y baja el vaso. Toca la pantalla (o ESPACIO) cuando el borde del vaso esté en la zona VERDE: la botella se volcará y caerá la sidra.', btn: '¡A ESCANCIAR!' }),
+  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Echad 4 culines buenos.'], btn: '¡A ESCANCIAR!' }),
   () => Sidra(),
   () => Quiz('lapas', 5),
-  () => Card({ bg: 'playa', title: 'PRUEBA 5 · LAPAS', lines: ['Última prueba: la playa, con las rocas y el Elogio del Horizonte allá arriba.', 'Avanzad hacia la derecha cogiendo lapas y saltando de piedra en piedra, ¡sin mojaros! Necesitáis 10 lapas (8 si acertasteis) para pasar la META.'], ctrl: '◀ ▶ andar, ▲ saltar, ▼ agacharse (ordenador: flechas, ESPACIO y ↓). Si caéis al agua volvéis a la última piedra. Agachaos cuando pase una gaviota en vuelo rasante.', btn: '¡A POR ELLAS!' }),
+  () => Card({ bg: 'playa', title: 'PRUEBA 5 · LAPAS', lines: ['Coged las lapas saltando por las piedras, ¡sin mojaros!'], btn: '¡A POR ELLAS!' }),
   () => Plat({ bg: 'playa', name: 'Playa de las lapas', seed: 45, len: 100, pan: [0, 1], mode: 'lapas' }),
-  () => Card({ bg: 'alalunga', title: '¡LLEGÁIS A ALALUNGA!', lines: ['Habéis superado todas las pruebas de los Juegos del Hambre de Xixón.', 'La puerta azul de la taberna marinera se abre...'], btn: '¡ENTRAR!' }),
+  () => Card({ bg: 'alalunga', title: '¡LLEGÁIS A ALALUNGA!', lines: ['La puerta azul de la taberna marinera se abre...'], btn: '¡ENTRAR!' }),
   () => Final(),
 ];
 const qs = new URLSearchParams(location.search);
