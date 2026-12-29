@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Los Juegos de Xixón</title>
+<title>Los Juegos del Hambre Xixón</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -38,7 +38,7 @@ addEventListener('resize', fit); fit();
 
 // ---------- recursos ----------
 const IMG = {};
-const LIST = ['el.png', 'ella.png', 'gijon.jpg', 'laboral.jpg', 'musel.jpg', 'guppy.jpg', 'costa.jpg', 'gloria.jpg', 'gloria_in.jpg', 'alalunga.jpg'];
+const LIST = ['arbol.jpg', 'gijon.jpg', 'laboral.jpg', 'musel.jpg', 'guppy.jpg', 'costa.jpg', 'gloria.jpg', 'gloria_in.jpg', 'alalunga.jpg'];
 function loadAll() {
   return Promise.all(LIST.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + f; IMG[f.split('.')[0]] = i; })));
 }
@@ -97,9 +97,9 @@ cv.addEventListener('pointerdown', e => {
 
 // ---------- dibujo ----------
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-const ACC = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U' };
+const ACC = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U', '◀': '<', '▶': '>', '←': '<', '→': '>', '▲': '^' };
 function text(s, x, y, size = 16, col = '#fff', align = 'center', outline = true) {
-  s = String(s).replace(/[ÁÉÍÓÚ]/g, ch => ACC[ch]);
+  s = String(s).replace(/[ÁÉÍÓÚ◀▶←→▲]/g, ch => ACC[ch]);
   ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (outline) { ctx.lineWidth = Math.max(3, size / 3.5); ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.fillStyle = col; ctx.fillText(s, x, y);
@@ -154,13 +154,56 @@ function drawChar(who, x, y, f = {}) {
   ctx.fillStyle = L.shirt; rr(-11, -33, 22, 20, 4); ctx.fill();
   ctx.fillStyle = L.shirt2; ctx.fillRect(-11, -16, 22, 3);
   if (L.scarf) { ctx.fillStyle = L.scarf; ctx.fillRect(-9, -34, 18, 4); }
-  ctx.scale(dir, 1);
-  const hs = 34, cy = -32 - hs / 2 + 3;
-  ctx.save(); ctx.beginPath(); ctx.arc(0, cy, hs / 2, 0, 7); ctx.fillStyle = '#ddd'; ctx.fill(); ctx.clip();
-  if (IMG[who] && IMG[who].width) ctx.drawImage(IMG[who], -hs / 2, cy - hs / 2, hs, hs);
+  ctx.scale(dir, 1); ctx.translate(0, -49);
+  drawHead(who, f.air || f.arms === 'up' || f.open);
   ctx.restore();
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, cy, hs / 2, 0, 7); ctx.stroke();
-  ctx.restore();
+}
+let GT = 0;
+function ln(a, b, c, d) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+function blob(cs, fill, stroke) {
+  ctx.fillStyle = stroke; for (const [x, y, r] of cs) { ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = fill; for (const [x, y, r] of cs) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+}
+// Caricaturas: él (pelo blanco abundante) y ella (melena cobriza, gafas de sol en la cabeza, perlas)
+function drawHead(who, open) {
+  const el = who === 'el', skin = el ? '#f3c3a0' : '#f5c9aa', inkc = '#3a2418', blink = (GT + (el ? 0 : 97)) % 230 < 7;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (el) blob([[-15, -3, 9], [-12, -13, 10], [-2, -18, 11], [10, -15, 10], [16, -5, 8], [15, 4, 6], [-16, 5, 6]], '#f7f7f2', '#8e959e');
+  else {
+    ctx.fillStyle = '#c8743a'; ctx.strokeStyle = '#7e421d'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, -3, 18, Math.PI, 0); ctx.lineTo(18, 13); ctx.quadraticCurveTo(13, 21, 7, 15); ctx.lineTo(-7, 15); ctx.quadraticCurveTo(-13, 21, -18, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = skin; ctx.strokeStyle = inkc; ctx.lineWidth = 1.5;
+  for (const x of [-13.5, 13.5]) { ctx.beginPath(); ctx.ellipse(x, 2, 3.5, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 2, 13.5, 15.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(240,100,100,.42)'; ctx.beginPath(); ctx.arc(-8, 7, 3.6, 0, 7); ctx.arc(8, 7, 3.6, 0, 7); ctx.fill();
+  if (el) {
+    ctx.fillStyle = '#fbfbf7'; ctx.strokeStyle = '#8e959e'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-14, -3); ctx.quadraticCurveTo(-13, -18, 2, -15); ctx.quadraticCurveTo(13, -16, 15, -4); ctx.quadraticCurveTo(8, -10, 2, -8); ctx.quadraticCurveTo(-6, -12, -14, -3); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#bfc3c7'; ctx.lineWidth = 2.2; ln(-8.5, -3.5, -3, -4.5); ln(3, -4.5, 8.5, -3.5);
+  } else {
+    ctx.fillStyle = '#d4834a'; ctx.strokeStyle = '#7e421d'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-14, 1); ctx.quadraticCurveTo(-15, -16, 0, -15); ctx.quadraticCurveTo(14, -15, 14, -2); ctx.quadraticCurveTo(6, -11, -2, -8.5); ctx.quadraticCurveTo(-9, -6, -14, 1); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a2614'; rr(-11.5, -16.5, 9.5, 5.5, 2); ctx.fill(); rr(2, -16.5, 9.5, 5.5, 2); ctx.fill(); ctx.fillRect(-2.5, -15, 5, 2);
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-9.5, -15.5, 3, 1.5); ctx.fillRect(4, -15.5, 3, 1.5);
+    ctx.strokeStyle = '#9a5a35'; ctx.lineWidth = 1.6; ln(-8.5, -3.5, -3, -4); ln(3, -4, 8.5, -3.5);
+  }
+  ctx.strokeStyle = inkc; ctx.fillStyle = inkc; ctx.lineWidth = 2;
+  if (blink) { ln(-7, 1.5, -3, 1.5); ln(3, 1.5, 7, 1.5); }
+  else {
+    for (const x of [-5, 5]) { ctx.fillStyle = inkc; ctx.beginPath(); ctx.ellipse(x, 1.5, 1.9, 2.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - .2, -.3, 1.1, 1.1); }
+    if (!el) { ctx.lineWidth = 1.2; ln(-7, -.5, -8.3, -1.6); ln(7, -.5, 8.3, -1.6); }
+  }
+  ctx.strokeStyle = '#c4836a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 4.5, 2, .2 * Math.PI, .8 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = inkc; ctx.lineWidth = 1.4;
+  if (open) {
+    ctx.fillStyle = '#7a1f2b'; ctx.beginPath(); ctx.ellipse(0, 10.5, 4.6, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 12.5, 2.6, 1.6, 0, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = el ? '#fff' : '#d0506a'; ctx.beginPath(); ctx.moveTo(-6, 8); ctx.quadraticCurveTo(0, 15.5, 6, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (!el) { ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, 8.3, 7, 2); }
+  }
+  if (!el) { ctx.fillStyle = '#fffdf5'; ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; for (const x of [-13.5, 13.5]) { ctx.beginPath(); ctx.arc(x, 8.5, 2.2, 0, 7); ctx.fill(); ctx.stroke(); } }
 }
 function apple(x, y) {
   ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(x - 3, y, 7, 0, 7); ctx.arc(x + 3, y, 7, 0, 7); ctx.fill();
@@ -239,12 +282,15 @@ function Title() {
   return {
     update() { t++; snow(); },
     draw() {
-      cover(IMG.gijon); dim(.35); drawSnow();
-      text('LOS JUEGOS', 400, 100, 40, '#ffd34d'); text('DE XIXÓN', 400, 158, 40, '#ffd34d');
-      text('Que la suerte (y la sidra)', 400, 218, 12); text('esté siempre de vuestra parte', 400, 242, 12);
-      drawChar('el', 110, 440, { s: 2.6, t }); drawChar('ella', 690, 440, { s: 2.6, dir: -1, t });
-      if (Math.floor(t / 30) % 2) text('TOCA PARA EMPEZAR', 400, 320, 14);
-      text('Edición Navidad 2026', 400, 420, 8, '#ccc');
+      cover(IMG.arbol); dim(.62);
+      const im = IMG.arbol;
+      if (im && im.width) { const h = H - 20, w = im.width * h / im.height; ctx.drawImage(im, W - w - 10, 10, w, h); ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 4; ctx.strokeRect(W - w - 10, 10, w, h); }
+      drawSnow();
+      text('LOS JUEGOS', 215, 62, 28, '#ffd34d'); text('DEL HAMBRE', 215, 104, 28, '#ffd34d');
+      text('XIXÓN', 215, 160, 44, '#ff5252');
+      text('Que la suerte (y la sidra)', 215, 210, 9); text('esté siempre de vuestra parte', 215, 228, 9);
+      if (Math.floor(t / 30) % 2) text('TOCA PARA EMPEZAR', 215, 280, 12);
+      drawChar('el', 120, 440, { s: 2, t }); drawChar('ella', 310, 440, { s: 2, dir: -1, t });
     },
     onTap: next, onKey: next,
   };
@@ -255,9 +301,15 @@ function Card(o) {
       cover(IMG[o.bg]); dim(.55); panel(40, 25, 720, 400);
       text(o.title, 400, 62, 16, '#ffd34d');
       let y = 112, tx = 400, mw = 650;
-      if (o.img) { coverRect(IMG[o.img], 70, 100, 250, 190); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(70, 100, 250, 190); tx = 545; mw = 380; }
+      if (o.img) { coverRect(IMG[o.img], 70, 95, 230, 150); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(70, 95, 230, 150); tx = 530; mw = 400; }
       for (const l of o.lines) y += para(l, tx, y, mw, 10, '#fff') + 8;
-      B(o.btn || 'SEGUIR', 400, 375, 280, 50, '#e8402a', next, true);
+      if (o.ctrl) {
+        const ls = wrap(o.ctrl, 640, 9), bh = 30 + ls.length * 16, by = 338 - bh;
+        ctx.fillStyle = 'rgba(255,211,77,.14)'; rr(65, by, 670, bh, 8); ctx.fill(); ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; rr(65, by, 670, bh, 8); ctx.stroke();
+        text('CONTROLES', 400, by + 14, 10, '#ffd34d');
+        ls.forEach((l, i) => text(l, 400, by + 32 + i * 16, 9, '#fff'));
+      }
+      B(o.btn || 'SEGUIR', 400, 377, 280, 46, '#e8402a', next, true);
     },
   };
 }
@@ -267,7 +319,7 @@ function Select() {
     update() { t++; },
     draw() {
       cover(IMG.laboral); dim(.55);
-      text('¿QUIÉN JUEGA?', 400, 50, 22, '#ffd34d'); text('El otro tributo os acompañará en la aventura', 400, 85, 9);
+      text('¿QUIÉN JUEGA?', 400, 50, 22, '#ffd34d'); text('Toca al tributo que va a jugar. El otro le acompaña.', 400, 85, 9);
       [['el', 250], ['ella', 550]].forEach(([w, x]) => {
         drawChar(w, x, 320 - Math.abs(Math.sin(t / 12 + (w === 'el' ? 0 : 1.5))) * 8, { s: 2.6 });
         B(NOMBRE[w].toUpperCase(), x, 385, 200, 50, w === 'el' ? '#3d6fd6' : '#c0392b', () => { WHO = w; next(); });
@@ -284,7 +336,7 @@ const QUIZ = [
     ok: '¡Correcto! Los clientes de Gloria tendrán más paciencia con vosotros.', ko: '¡No! El Peine del Viento está en Donostia y la Lloca está en el Rinconín. Los clientes tendrán menos paciencia.' },
   { bg: 'costa', q: 'Bajáis a las rocas de la costa a por lapas. ¿Cuándo es mejor ir a cogerlas?', o: ['Con la marea baja', 'Con la marea alta', 'En plena galerna'], c: 0,
     ok: '¡Eso es! Las olas llegarán con menos frecuencia.', ko: '¡Peligro! Las olas vendrán mucho más a menudo.' },
-  { bg: 'gloria', q: 'Último reto antes del festín: escanciar sidra. ¿Cómo se hace bien?', o: ['Botella abajo y vaso arriba', 'Botella en alto y vaso abajo, inclinado', 'Agitándola como el champán'], c: 1,
+  { bg: 'gloria', q: 'Último reto antes del gran final: escanciar sidra. ¿Cómo se hace bien?', o: ['Botella abajo y vaso arriba', 'Botella en alto y vaso abajo, inclinado', 'Agitándola como el champán'], c: 1,
     ok: '¡Así se escancia! La zona buena será más grande.', ko: '¡Sacrilegio! La zona buena será más pequeña.' },
 ];
 function Quiz(i) {
@@ -294,6 +346,7 @@ function Quiz(i) {
       cover(IMG[q.bg]); dim(.6); panel(30, 18, 740, 414);
       text('DECISIÓN ' + (i + 1) + ' DE 4', 400, 46, 13, '#ffd34d');
       para(q.q, 400, 84, 680, 12, '#fff');
+      if (ans < 0) text('Toca la respuesta correcta', 400, 410, 9, '#ffd34d');
       if (ans < 0) q.o.forEach((o, k) => B(o, 400, 215 + k * 64, 640, 50, '#3557a8', () => { ans = k; BONUS[i] = k === q.c; if (BONUS[i]) { ACIERTOS++; SFX.ok(); } else SFX.bad(); }));
       else {
         const ok = ans === q.c;
@@ -451,6 +504,7 @@ function Plat(cfg) {
       panel(W - 170, 10, 160, 34, .6);
       if (lap) { lapa(W - 140, 30); text(`${got}/${NEED}`, W - 75, 28, 12); } else { apple(W - 140, 28); text('x ' + APPLES, W - 80, 28, 12); }
       if (msgT > 0) text(msg, 400, 110, msg.length > 18 ? 14 : 20, '#ffd34d');
+      if (t < 300) text(isTouch ? '◀ ▶ ANDAR     ▲ SALTAR' : '← → ANDAR     ESPACIO SALTAR', 400, 150, 11, '#fff');
     },
   };
 }
@@ -494,49 +548,70 @@ function drawCar(c, y, t) {
     }
   }
 }
+function drawShip(t) {
+  ctx.fillStyle = '#1d3557'; ctx.beginPath(); ctx.moveTo(-20, 250); ctx.lineTo(120, 250); ctx.lineTo(105, 400); ctx.lineTo(-20, 400); ctx.fill();
+  ctx.fillStyle = '#c1121f'; ctx.fillRect(-20, 380, 125, 20);
+  ctx.fillStyle = '#f1faee'; ctx.fillRect(-20, 175, 95, 75); ctx.fillStyle = '#457b9d'; for (let i = 0; i < 4; i++) ctx.fillRect(-10 + i * 21, 190, 13, 10);
+  ctx.fillStyle = '#e63946'; ctx.fillRect(40, 140, 22, 35); ctx.fillStyle = 'rgba(200,200,200,.6)'; ctx.beginPath(); ctx.arc(51 + Math.sin(t / 20) * 4, 125 - (t % 60) / 3, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillRect(70, 300, 50, 80);
+  ctx.fillStyle = '#6c757d'; ctx.beginPath(); ctx.moveTo(105, 380); ctx.lineTo(160, 392); ctx.lineTo(105, 392); ctx.fill();
+  text('BARCO', 40, 270, 10, '#fff');
+}
 function Musel() {
-  const pow = BONUS[0] ? .45 : .28, DUR = 35 * 60;
-  const cols = ['#ffffff', '#c0392b', '#2c3e50', '#7f8c8d', '#2e86de', '#f1c40f'];
-  const cars = cols.map((col, i) => ({ x: 75 + i * 130, heat: 0, fire: 0, burnt: 0, g: i === 0, col }));
-  let t = 0, sp = 70, px = 400, tx = 400, spr = 0, tgt = null, end = 0, win = false;
+  const pow = BONUS[0] ? 1 : .6, SHIP = 95, V = .55;
+  const cols = ['#ffffff', '#c0392b', '#2c3e50', '#7f8c8d', '#2e86de', '#f1c40f', '#8e44ad', '#16a085'];
+  const cars = cols.map((col, i) => ({ x: W + 70 + i * 140, heat: 0, fire: 0, burnt: 0, g: i === 0, col, gone: 0 }));
+  const G = cars[0];
+  let t = 0, sp = 50, px = 400, tx = 400, spr = 0, tgt = null, end = 0, win = false;
+  const vis = c => !c.gone && c.x > SHIP + 20 && c.x < W - 30;
   return {
     update() {
       if (end) return; t++;
-      if (--sp <= 0) { sp = Math.max(38, 100 - t / 25); const c = Math.random() < .45 ? cars[0] : cars[1 + Math.floor(Math.random() * 5)]; if (!c.burnt) c.fire = Math.max(c.fire, .35); }
+      for (const c of cars) { c.x -= V; if (c.x < SHIP) c.gone = 1; }
+      if (--sp <= 0) {
+        sp = 85; const vs = cars.filter(c => vis(c) && !c.burnt && c.fire === 0);
+        const c = (vis(G) && G.fire === 0 && Math.random() < .4) ? G : vs[Math.floor(Math.random() * vs.length)];
+        if (c) c.fire = .35;
+      }
       for (const c of cars) {
-        if (c.burnt) continue;
-        if (c.fire > 0) { c.fire = Math.min(1, c.fire + .0035); c.heat += c.fire * (c.g ? .3 : .4); } else c.heat = Math.max(0, c.heat - .08);
+        if (c.burnt || c.gone) continue;
+        if (c.fire > 0) { c.fire = Math.min(1, c.fire + .003); c.heat += c.fire * (c.g ? .2 : .3); } else c.heat = Math.max(0, c.heat - .1);
         if (c.heat >= 100) { c.burnt = 1; c.fire = 0; SFX.boom(); if (c.g) { end = 1; win = false; } }
       }
-      px += (tx - px) * .25; if (spr > 0) spr--;
-      if (!end && t >= DUR) { end = 1; win = true; SFX.win(); }
+      if (!end && G.gone) { end = 1; win = true; SFX.win(); }
+      if (tgt) tx = tgt.x; px += (tx - px) * .2; if (spr > 0) spr--;
     },
     onTap(tp) {
       if (end) return;
-      for (const c of cars) if (Math.abs(tp.x - c.x) < 64 && tp.y > 200) {
-        tx = c.x; tgt = c; spr = 16; SFX.water(); if (!c.burnt) c.fire = Math.max(0, c.fire - pow); return;
-      }
+      let best = null; for (const c of cars) if (!c.gone && Math.abs(tp.x - c.x) < 66 && tp.y > 180 && (!best || Math.abs(tp.x - c.x) < Math.abs(tp.x - best.x))) best = c;
+      if (best) { tgt = best; spr = 16; SFX.water(); if (!best.burnt) best.fire = Math.max(0, best.fire - pow); if (best.fire < .05) best.fire = 0; }
     },
     draw() {
-      cover(IMG.musel); dim(.35);
-      ctx.fillStyle = 'rgba(45,45,50,.88)'; ctx.fillRect(0, 335, W, 115);
-      ctx.fillStyle = '#e8c547'; for (let x = 0; x < W; x += 60) ctx.fillRect(x, 410, 30, 4);
+      cover(IMG.musel); dim(.3);
+      ctx.fillStyle = 'rgba(45,45,50,.9)'; ctx.fillRect(0, 335, W, 115);
+      ctx.fillStyle = '#e8c547'; for (let x = (-t * V) % 60; x < W; x += 60) ctx.fillRect(x, 410, 30, 4);
       for (const c of cars) {
+        if (c.gone || c.x > W + 80) continue;
         drawCar(c, 392, t);
-        if (!c.burnt) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(c.x - 45, 238, 90, 9); ctx.fillStyle = c.heat > 70 ? '#ff3b30' : c.heat > 40 ? '#ff9800' : '#ffd34d'; ctx.fillRect(c.x - 44, 239, 88 * c.heat / 100, 7); }
+        if (!c.burnt && c.heat > 0) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(c.x - 45, 238, 90, 9); ctx.fillStyle = c.heat > 70 ? '#ff3b30' : c.heat > 40 ? '#ff9800' : '#ffd34d'; ctx.fillRect(c.x - 44, 239, 88 * c.heat / 100, 7); }
       }
-      text('¡SALVA EL GUPPY!', cars[0].x + 40, 205, 9, '#9cff57');
-      ctx.fillStyle = '#9cff57'; ctx.beginPath(); ctx.moveTo(cars[0].x - 8, 220); ctx.lineTo(cars[0].x + 8, 220); ctx.lineTo(cars[0].x, 230); ctx.fill();
+      drawShip(t);
+      if (!G.gone && G.x < W + 60) {
+        const gx = Math.max(150, Math.min(W - 80, G.x));
+        text('¡SALVA EL GUPPY!', gx, 205, 9, '#9cff57');
+        ctx.fillStyle = '#9cff57'; ctx.beginPath(); ctx.moveTo(gx - 8, 218); ctx.lineTo(gx + 8, 218); ctx.lineTo(gx, 228); ctx.fill();
+      } else if (!G.gone) text('Ya llega el Guppy por la derecha... ▶', 400, 205, 9, '#9cff57');
       if (spr > 0 && tgt) {
         ctx.strokeStyle = 'rgba(120,200,255,.95)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(px + 14, 392); ctx.quadraticCurveTo((px + tgt.x) / 2, 250, tgt.x, 330); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px + 14, 392); ctx.quadraticCurveTo((px + tgt.x) / 2 + 30, 250, tgt.x, 330); ctx.stroke();
         ctx.fillStyle = '#bfe6ff'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(tgt.x - 20 + Math.random() * 40, 320 + Math.random() * 20, 3, 0, 7); ctx.fill(); }
       }
       drawChar(other(), px - 34, 446, { t, run: Math.abs(tx - px) > 2 });
       drawChar(WHO, px, 446, { t, run: Math.abs(tx - px) > 2, arms: spr ? 'up' : '' });
-      panel(300, 10, 200, 36, .6); text('TIEMPO ' + Math.max(0, Math.ceil((DUR - t) / 60)), 400, 29, 12);
-      if (t < 200 && !end) text('Toca los coches que ardan', 400, 70, 11, '#fff');
-      if (end) endPanel(win, win ? '¡GUPPY A SALVO!' : '¡BOOM!', win ? `Habéis salvado el Guppy. Coches quemados: ${cars.filter(c => c.burnt).length}. ¡Los bomberos de Xixón os quieren fichar!` : 'El Guppy se ha quemado. ¡Otra vez, tributos!');
+      const left = G.gone ? 0 : Math.max(0, Math.round((G.x - SHIP) / Math.max(1, W + 70 - SHIP) * 100));
+      panel(260, 10, 280, 36, .6); text('GUPPY AL BARCO: ' + (100 - left) + '%', 400, 29, 10);
+      if (t < 260 && !end) text('Toca los coches que ardan para echarles agua', 400, 70, 9, '#fff');
+      if (end) endPanel(win, win ? '¡GUPPY A SALVO!' : '¡BOOM!', win ? `El Guppy ha llegado sano y salvo al barco. Coches quemados: ${cars.filter(c => c.burnt).length}. ¡Los bomberos de Xixón os quieren fichar!` : 'El Guppy se ha quemado. ¡Otra vez, tributos!');
     },
   };
 }
@@ -615,7 +690,7 @@ function Gloria() {
 
 // ---------- Prueba: escanciar sidra ----------
 function Sidra() {
-  const Z = BONUS[3] ? .28 : .15, TRIES = 6, NEED = 4;
+  const Z = BONUS[3] ? .3 : .2, TRIES = 6, NEED = 4;
   let n = 0, ok = 0, m = 0, d = 1, zc = .5, anim = 0, hitp = false, end = 0, win = false, t = 0, msg = '';
   const X = 260, Y = 432, S = 2.4;
   const sc = {
@@ -630,7 +705,7 @@ function Sidra() {
         }
         return;
       }
-      m += (.014 + n * .004) * d; if (m > 1) { m = 1; d = -1; } if (m < 0) { m = 0; d = 1; }
+      m += (.012 + n * .003) * d; if (m > 1) { m = 1; d = -1; } if (m < 0) { m = 0; d = 1; }
     },
     onTap() { if (end || anim) return; n++; hitp = Math.abs(m - zc) < Z / 2; if (hitp) { ok++; SFX.ok(); msg = '¡CULÍN PERFECTO!'; } else { SFX.bad(); msg = '¡AL SUELO!'; } anim = 80; },
     draw() {
@@ -675,7 +750,7 @@ function Final() {
       cover(IMG.alalunga); dim(.3);
       for (const c of conf) { ctx.fillStyle = c.c; ctx.fillRect(c.x + Math.sin(c.r) * 6, c.y, 6, 4 + Math.abs(Math.cos(c.r)) * 4); }
       panel(60, 18, 680, 235, .8);
-      text('¡HABÉIS GANADO', 400, 52, 20, '#ffd34d'); text('LOS JUEGOS DE XIXÓN!', 400, 84, 20, '#ffd34d');
+      text('¡HABÉIS GANADO', 400, 52, 20, '#ffd34d'); text('LOS JUEGOS DEL HAMBRE!', 400, 84, 20, '#ffd34d');
       para('Vuestro premio: un menú para comer en familia en Alalunga Taberna Marinera.', 400, 124, 620, 11, '#fff');
       text(`Decisiones acertadas: ${ACIERTOS}/4    Manzanas: ${APPLES}`, 400, 182, 9, '#9cff57');
       text('¡FELIZ NAVIDAD!', 400, 220, 18, '#ff5252');
@@ -690,27 +765,27 @@ function Final() {
 // ---------- flujo del juego ----------
 const STEPS = [
   () => Title(),
-  () => Card({ bg: 'gijon', title: '¡FELIZ NAVIDAD, TRIBUTOS!', lines: ['El Capitolio de Xixón os ha preparado 4 pruebas por toda la ciudad.', 'Antes de cada prueba tendréis que tomar una decisión: si acertáis, la prueba será más fácil.', 'Si las superáis todas, os espera un festín en Alalunga Taberna Marinera.'], btn: '¡ADELANTE!' }),
+  () => Card({ bg: 'gijon', title: '¡FELIZ NAVIDAD, TRIBUTOS!', lines: ['Bienvenidos a los Juegos del Hambre de Xixón. El Capitolio os ha preparado 4 pruebas por toda la ciudad.', 'Antes de cada prueba tendréis que tomar una decisión: si acertáis, la prueba será más fácil.', 'Si las superáis todas... os espera un PREMIO SORPRESA.'], btn: '¡ADELANTE!' }),
   () => Select(),
-  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Salís de La Laboral rumbo al puerto de El Musel.', 'Corred, saltad y coged manzanas. ¡Pisad a las gaviotas!', 'Móvil: ◀ ▶ para moverse y ▲ para saltar. Ordenador: flechas y espacio.'], btn: '¡VAMOS!' }),
+  () => Card({ bg: 'laboral', title: 'ETAPA 1 · LA LABORAL', lines: ['Salís de La Laboral rumbo al puerto de El Musel.', 'Corred, saltad y coged manzanas. ¡Pisad a las gaviotas! Llegad a la bandera de META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'laboral', name: 'La Laboral', seed: 7, len: 100, pan: [0, 1] }),
   () => Quiz(0),
-  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 1 · EL MUSEL', lines: ['¡Arden los coches de la cola del puerto!', 'Tocad los coches en llamas para echarles agua.', 'Que NO se queme el Guppy, el primero de la cola. Aguantad 35 segundos.'], btn: '¡AL AGUA!' }),
+  () => Card({ bg: 'musel', img: 'guppy', title: 'PRUEBA 1 · EL MUSEL', lines: ['Los coches avanzan por el puerto hacia el barco... ¡y se incendian!', 'El Guppy va el primero de la cola: tiene que llegar al barco sin quemarse.'], ctrl: 'Toca con el dedo (o haz clic) en cada coche que tenga fuego. Cada toque le echa agua. La barra de encima indica cuánto se está quemando.', btn: '¡AL AGUA!' }),
   () => Musel(),
-  () => Card({ bg: 'gijon', title: 'ETAPA 2 · EL ELOGIO', lines: ['Subís al cerro de Santa Catalina, junto al Elogio del Horizonte.', 'Después, a través de Cimavilla, hasta la calle Begoña.'], btn: '¡VAMOS!' }),
+  () => Card({ bg: 'gijon', title: 'ETAPA 2 · EL ELOGIO', lines: ['Subís al cerro de Santa Catalina, junto al Elogio del Horizonte.', 'Después, a través de Cimavilla, hasta la calle Begoña. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Elogio del Horizonte', seed: 21, len: 110, pan: [0, .45] }),
   () => Quiz(1),
-  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 2 · GLORIA', lines: ['¡El bar de la calle Begoña está a reventar!', 'Elegid abajo CAÑA o CROQUETAS y tocad al cliente que lo ha pedido.', 'Servid 10 pedidos antes de que se vayan 4 clientes enfadados.'], btn: '¡A SERVIR!' }),
+  () => Card({ bg: 'gloria', img: 'gloria_in', title: 'PRUEBA 2 · GLORIA', lines: ['¡El bar de la calle Begoña está a reventar!', 'Servid 10 pedidos antes de que se vayan 4 clientes enfadados.'], ctrl: '1) Toca abajo el botón CAÑA o CROQUETAS. 2) Toca al cliente que lo ha pedido (mira su bocadillo). La barrita de color es su paciencia.', btn: '¡A SERVIR!' }),
   () => Gloria(),
-  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Recorréis el Muro y la playa de San Lorenzo camino de la costa.'], btn: '¡VAMOS!' }),
+  () => Card({ bg: 'gijon', title: 'ETAPA 3 · SAN LORENZO', lines: ['Recorréis el Muro y la playa de San Lorenzo camino de la costa. Llegad a la META.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (mantén ▲ para saltar más alto). En ordenador: flechas ← → y ESPACIO. Salta encima de los bichos para quitarlos de en medio.', btn: '¡VAMOS!' }),
   () => Plat({ bg: 'gijon', name: 'Playa de San Lorenzo', seed: 33, len: 110, pan: [.55, 1] }),
   () => Quiz(2),
-  () => Card({ bg: 'costa', title: 'PRUEBA 3 · LAPAS', lines: ['Coged 8 lapas de las rocas de la costa asturiana.', 'Cuando avise la ola, ¡subid a las rocas altas o os revolcará!', 'Ojo con los cangrejos: pisadlos desde arriba.'], btn: '¡A POR ELLAS!' }),
+  () => Card({ bg: 'costa', title: 'PRUEBA 3 · LAPAS', lines: ['Coged 8 lapas de las rocas de la costa asturiana.', 'Cuando avise la ola, ¡subid a las rocas altas o os revolcará! Ojo con los cangrejos.'], ctrl: 'Botones ◀ ▶ para andar y ▲ para saltar (en ordenador: flechas y ESPACIO). Pasa por encima de una lapa para cogerla. Pisa a los cangrejos desde arriba.', btn: '¡A POR ELLAS!' }),
   () => Plat({ bg: 'costa', name: 'Costa asturiana', seed: 45, len: 90, pan: [0, 1], mode: 'lapas' }),
   () => Quiz(3),
-  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Antes del festín toca escanciar sidra, como manda la tradición.', 'Tocad la pantalla cuando la marca amarilla esté en la zona verde.', 'Echad 4 culines buenos antes de fallar 3.'], btn: '¡A ESCANCIAR!' }),
+  () => Card({ bg: 'gloria', title: 'PRUEBA 4 · ESCANCIAR', lines: ['Antes del gran final toca escanciar sidra, como manda la tradición.', 'Echad 4 culines buenos antes de fallar 3.'], ctrl: 'La marca amarilla sube y baja por la barra. Toca la pantalla (o pulsa ESPACIO) justo cuando esté en la zona VERDE.', btn: '¡A ESCANCIAR!' }),
   () => Sidra(),
-  () => Card({ bg: 'alalunga', title: '¡LLEGÁIS A ALALUNGA!', lines: ['Habéis superado todas las pruebas de los Juegos de Xixón.', 'La puerta azul de la taberna marinera se abre...'], btn: '¡ENTRAR!' }),
+  () => Card({ bg: 'alalunga', title: '¡LLEGÁIS A ALALUNGA!', lines: ['Habéis superado todas las pruebas de los Juegos del Hambre de Xixón.', 'La puerta azul de la taberna marinera se abre...'], btn: '¡ENTRAR!' }),
   () => Final(),
 ];
 const qs = new URLSearchParams(location.search);
@@ -723,7 +798,7 @@ function retry() { go(STEPS[step]()); }
 let last = 0, acc = 0;
 function loop(ts) {
   const dt = last ? (ts - last) / 16.667 : 1; last = ts; acc = Math.min(acc + dt, 4);
-  while (acc >= 1) { scene.update && scene.update(); acc -= 1; }
+  while (acc >= 1) { GT++; scene.update && scene.update(); acc -= 1; }
   const s = scene; s.btns = []; ctx.clearRect(0, 0, W, H); s.draw();
   const tp = taps; taps = [];
   for (const t of tp) {

@@ -1,4 +1,4 @@
-# Los Juegos de Xixón
+# Los Juegos del Hambre Xixón
 
 Videojuego regalo de Navidad 2026. Jugar: https://millfer.github.io/juegos-de-xixon/
 
